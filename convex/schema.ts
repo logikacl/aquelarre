@@ -190,6 +190,14 @@ export default defineSchema({
     .index("by_email", ["email"])
     .index("by_phone", ["phone"]),
 
+  // Imágenes del tarot en el storage de Convex: las 78 cartas base (clave = id de
+  // convex/corpus/tarot.json) y la "plantilla" de fondo. La imagen de cada tirada se arma
+  // al vuelo sobre la plantilla (convex/tarotImagen.ts) y no se guarda.
+  tarotImagenes: defineTable({
+    clave: v.string(),
+    archivo: v.id("_storage"),
+  }).index("by_clave", ["clave"]),
+
   // Base vectorial de Luna: síntesis de los libros de interpretación sacadas de NotebookLM
   // (scripts/notebook-a-pasajes.mjs). Contenido genérico, no dato personal: no entra en la
   // supresión por chat. `clave` = "todos" o "<sol|luna|asc>:<Signo>", para filtrar por la carta.

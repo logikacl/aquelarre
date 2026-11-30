@@ -65,3 +65,27 @@ export const sendWhatsAppButtons = (
       action: { buttons: buttons.map((b) => ({ type: "reply", reply: b })) },
     },
   });
+
+// Corta una respuesta larga en varios mensajes de WhatsApp, uno por párrafo: un bloque largo
+// se lee mal en el teléfono. Junta párrafos muy cortos con el siguiente y parte por frases un
+// párrafo que pase de `max`. De paso pasa el markdown del modelo al de WhatsApp (**x** → *x*,
+// sin "#" de títulos).
+export function trozos(texto: string, max = 700, corto = 160): string[] {
+  const limpio = texto.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/^#{1,6}\s*/gm, "").trim();
+  const partes = limpio.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).flatMap((p) => {
+    if (p.length <= max) return [p];
+    const out: string[] = [];
+    for (const frase of p.split(/(?<=[.!?…])\s+/)) {
+      if (out.length && out[out.length - 1].length + frase.length + 1 <= max) out[out.length - 1] += ` ${frase}`;
+      else out.push(frase);
+    }
+    return out;
+  });
+  const res: string[] = [];
+  for (const p of partes) {
+    const ult = res[res.length - 1];
+    if (ult !== undefined && ult.length < corto && ult.length + p.length + 2 <= max) res[res.length - 1] = `${ult}\n\n${p}`;
+    else res.push(p);
+  }
+  return res;
+}

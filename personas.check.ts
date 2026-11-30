@@ -1,6 +1,6 @@
 // Check de buildSystemPrompt (puro). Correr: npx tsx personas.check.ts
 import assert from "node:assert";
-import { buildSystemPrompt, FALLBACK_SYSTEM, DEFAULT_ORACLE } from "./convex/personas.ts";
+import { buildSystemPrompt, FALLBACK_SYSTEM, DEFAULT_ORACLE, CELESTE_SYSTEM } from "./convex/personas.ts";
 
 // Sin carta: devuelve el system tal cual.
 assert.strictEqual(buildSystemPrompt("SOY LUNA", undefined), "SOY LUNA");
@@ -27,5 +27,9 @@ assert.strictEqual(buildSystemPrompt("BASE", { astro: {} }), "BASE");
 // Constantes exportadas.
 assert.strictEqual(DEFAULT_ORACLE, "luna");
 assert.ok(FALLBACK_SYSTEM.length > 0);
+
+// Celeste: solo tarot, sin inventar cartas.
+assert.match(CELESTE_SYSTEM, /^Eres Celeste/);
+assert.match(CELESTE_SYSTEM, /nunca inventes ni nombres cartas/);
 
 console.log("personas.check.ts OK");
