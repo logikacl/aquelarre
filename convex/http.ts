@@ -73,7 +73,8 @@ const ok = () => new Response(null, { status: 200 });
 const MAX_LEN = 2000;
 const TOO_LONG = `Ese mensaje es muy largo para una lectura. Resúmelo en menos de ${MAX_LEN} caracteres y te leo.`;
 const noQuota = (limit: number) =>
-  `Llegaste a tus ${limit} mensajes de hoy. Mañana seguimos — a veces conviene dejar que lo hablado repose.`;
+  `Llegaste a tus ${limit} mensajes de hoy con Luna. Mañana seguimos — a veces conviene dejar que lo hablado repose.`;
+const noQuotaCeleste = `Por hoy ya conversamos harto con Celeste. Mañana las cartas vuelven a la mesa.`;
 
 // El corazón del bot. Recibe un mensaje ya normalizado: el webhook de WhatsApp solo aporta
 // el parseo de su formato, así que nada de acá abajo sabe de la API de Meta.
@@ -220,10 +221,11 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
     return ok();
   }
 
-  // Cuota diaria del plan: solo los mensajes a Luna la gastan (comandos y onboarding no).
-  const cuota = await ctx.runMutation(internal.messages.consumeQuota, { chatId });
+  // Cuota diaria por guía: solo los mensajes a las guías la gastan (comandos, recepción y
+  // onboarding no).
+  const cuota = await ctx.runMutation(internal.messages.consumeQuota, { chatId, guia: convo.oracle });
   if (!cuota.ok) {
-    await send(chatId, noQuota(cuota.limit));
+    await send(chatId, convo.oracle === "celeste" ? noQuotaCeleste : noQuota(cuota.limit));
     return ok();
   }
 

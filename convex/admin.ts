@@ -22,7 +22,7 @@ export const listPlansAdmin = httpAction(async (ctx, req) => {
   return json(await ctx.runQuery(internal.plans.list, {}));
 });
 
-// POST /api/admin/plans/upsert { slug, name, priceClp, dailyLimit, bullets, published, order }
+// POST /api/admin/plans/upsert { slug, name, priceClp, dailyLimit, tiradasDia, bullets, published, order }
 // Crea el plan en Reveniu si todavía no tiene uno, y si ya lo tiene le fija el título
 // (es lo que Reveniu muestra al cobrar). Reveniu primero, Convex después: si
 // Reveniu falla no queda un plan a la venta sin dónde cobrarlo.
@@ -35,6 +35,7 @@ export const upsertPlanAdmin = httpAction(async (ctx, req) => {
     name: String(b?.name ?? "").trim(),
     priceClp: Number(b?.priceClp),
     dailyLimit: Number(b?.dailyLimit),
+    tiradasDia: Number(b?.tiradasDia ?? 3),
     bullets: Array.isArray(b?.bullets) ? b.bullets.map(String).map((x: string) => x.trim()).filter(Boolean) : [],
     published: Boolean(b?.published),
     order: Number(b?.order ?? 0) || 0,

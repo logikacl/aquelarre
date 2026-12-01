@@ -4,7 +4,7 @@ import Link from "next/link";
 import { bulletsVisibles } from "@/convex/planRules";
 import { clp } from "@/lib/format";
 
-export type PublicPlan = { slug: string; name: string; priceClp: number; dailyLimit: number; bullets: string[] };
+export type PublicPlan = { slug: string; name: string; priceClp: number; dailyLimit: number; tiradasDia: number; bullets: string[] };
 export type PlanCopy = { eyebrow: string; titulo: string; parrafo: string; cta: string; nota: string };
 
 function Check() {

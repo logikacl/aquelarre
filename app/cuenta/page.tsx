@@ -33,7 +33,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Params })
     status: string;
     chatId: number | null;
     phone: number | null;
-    plan: { slug: string; name: string; dailyLimit: number } | null;
+    plan: { slug: string; name: string; dailyLimit: number; tiradasDia: number } | null;
   }>(
     "/api/subscription",
     { email: session!.user!.email },
@@ -68,7 +68,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Params })
           )}
           {sub.plan && (
             <p className="text-sm text-on-surface-variant">
-              Plan: <strong className="text-on-surface">{sub.plan.name}</strong> · {sub.plan.dailyLimit} mensajes al día
+              Plan: <strong className="text-on-surface">{sub.plan.name}</strong> · {sub.plan.dailyLimit} mensajes al día con Luna · {sub.plan.tiradasDia} tiradas al día con Celeste
             </p>
           )}
           <SubscriptionManager status={sub.status} plan={sub.plan?.slug} />

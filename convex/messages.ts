@@ -2,7 +2,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { DEFAULT_ORACLE } from "./personas";
 import { turnoLibre, ordenarTurnos } from "./turno";
-import { chileDay, usedToday } from "./quota";
+import { chileDay, cuotaDeHoy, TOPE_MENSAJES_CELESTE } from "./quota";
 import { planDeSuscripcion } from "./plans";
 import { subscriptionAllows } from "./subscription";
 
@@ -163,23 +163,38 @@ export const finishOnboarding = internalMutation({
   },
 });
 
-// Gasta un mensaje del día. El límite es el del plan de la suscripción enlazada a este chat
-// (el gate ya comprobó que hay una habilitada). Devuelve { ok: false } si se acabaron, con el
-// límite para que el bot lo diga.
+async function planDelChat(ctx: any, chatId: number) {
+  const subs = await ctx.db.query("subscriptions").withIndex("by_chat", (q: any) => q.eq("chatId", chatId)).collect();
+  return planDeSuscripcion(ctx, subs.find((s: any) => subscriptionAllows(s))?.plan);
+}
+
+// Gasta un mensaje del día con la guía. Luna: dailyLimit del plan de la suscripción (el gate
+// ya comprobó que hay una habilitada). Celeste: tope fijo contra abuso (su cuota real son las
+// tiradas). { ok: false, limit } si se acabaron, con el límite para que el bot lo diga.
 export const consumeQuota = internalMutation({
+  args: { chatId: v.number(), guia: v.string() },
+  handler: async (ctx, { chatId, guia }) => {
+    const convo = await ensure(ctx, chatId);
+    const plan = await planDelChat(ctx, chatId);
+    const c = cuotaDeHoy(chileDay(), convo.cuota);
+    const celeste = guia === "celeste";
+    const limit = celeste ? TOPE_MENSAJES_CELESTE : plan.dailyLimit;
+    const usado = celeste ? c.celeste : c.luna;
+    if (usado >= limit) return { ok: false, limit };
+    await ctx.db.patch(convo._id, { cuota: { ...c, [celeste ? "celeste" : "luna"]: usado + 1 } });
+    return { ok: true, limit };
+  },
+});
+
+// Gasta una tirada de Celeste. { ok: false, limit } si ya sacó las del día.
+export const consumeTirada = internalMutation({
   args: { chatId: v.number() },
   handler: async (ctx, { chatId }) => {
     const convo = await ensure(ctx, chatId);
-    const subs = await ctx.db
-      .query("subscriptions")
-      .withIndex("by_chat", (q) => q.eq("chatId", chatId))
-      .collect();
-    const sub = subs.find((s) => subscriptionAllows(s));
-    const { dailyLimit: limit } = await planDeSuscripcion(ctx, sub?.plan);
-    const day = chileDay();
-    const used = usedToday(day, convo.quotaDay, convo.quotaCount);
-    if (used >= limit) return { ok: false, limit };
-    await ctx.db.patch(convo._id, { quotaDay: day, quotaCount: used + 1 });
+    const { tiradasDia: limit } = await planDelChat(ctx, chatId);
+    const c = cuotaDeHoy(chileDay(), convo.cuota);
+    if (c.tiradas >= limit) return { ok: false, limit };
+    await ctx.db.patch(convo._id, { cuota: { ...c, tiradas: c.tiradas + 1 } });
     return { ok: true, limit };
   },
 });

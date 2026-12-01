@@ -10,11 +10,11 @@ export const publicContent = httpAction(async (ctx) => {
   });
 });
 
-// GET /api/public/plans → [{ slug, name, priceClp, dailyLimit, bullets }] publicados, en orden.
+// GET /api/public/plans → [{ slug, name, priceClp, dailyLimit, tiradasDia, bullets }] publicados, en orden.
 // Sin secreto y sin el id de Reveniu: es lo que muestra la web.
 export const publicPlans = httpAction(async (ctx) => {
   const plans = await ctx.runQuery(internal.plans.list, { onlyPublished: true });
-  const safe = plans.map(({ slug, name, priceClp, dailyLimit, bullets }) => ({ slug, name, priceClp, dailyLimit, bullets }));
+  const safe = plans.map(({ slug, name, priceClp, dailyLimit, tiradasDia, bullets }) => ({ slug, name, priceClp, dailyLimit, tiradasDia, bullets }));
   return new Response(JSON.stringify(safe), {
     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
   });

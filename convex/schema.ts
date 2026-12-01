@@ -37,6 +37,9 @@ export default defineSchema({
     consentVersion: v.optional(v.string()),
     // Desde cuándo hay una respuesta en curso (convex/turno.ts). Ausente = nadie respondiendo.
     respondiendoDesde: v.optional(v.number()),
+    // Cuota de hoy por guía (convex/quota.ts). Reemplaza quotaDay/quotaCount, que quedan sin
+    // uso: el contador se reinicia cada día, así que no hace falta migrarlos.
+    cuota: v.optional(v.object({ day: v.string(), luna: v.number(), celeste: v.number(), tiradas: v.number() })),
     updatedAt: v.number(),
   }).index("by_chat", ["chatId"]),
 
@@ -127,6 +130,7 @@ export default defineSchema({
     name: v.string(),
     priceClp: v.number(),
     dailyLimit: v.number(),
+    tiradasDia: v.optional(v.number()), // ausente = TIRADAS_POR_DEFECTO (planes previos)
     bullets: v.array(v.string()),
     published: v.boolean(),
     order: v.number(),

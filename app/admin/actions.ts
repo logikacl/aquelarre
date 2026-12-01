@@ -32,7 +32,7 @@ async function backend(path: string, body: unknown) {
 const revalidarAdmin = () => revalidatePath("/admin", "layout");
 
 export type PlanInput = {
-  slug: string; name: string; priceClp: number; dailyLimit: number;
+  slug: string; name: string; priceClp: number; dailyLimit: number; tiradasDia: number;
   bullets: string[]; published: boolean; order: number;
 };
 

@@ -1,6 +1,6 @@
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
-import { elegirPlan, planPorDefecto, type Plan } from "./planRules";
+import { elegirPlan, planPorDefecto, TIRADAS_POR_DEFECTO, type Plan } from "./planRules";
 
 // Todos los planes, ordenados. Tabla vacía ⇒ el plan de siempre (precio de `settings`,
 // plan de Reveniu de la env): así el despliegue es compatible hacia atrás y nada se
@@ -15,8 +15,8 @@ export async function cargarPlanes(ctx: QueryCtx): Promise<Plan[]> {
     return [planPorDefecto(legado?.priceClp ?? 3000, Number(process.env.REVENIU_PLAN_ID) || undefined)];
   }
   return rows
-    .map(({ slug, name, priceClp, dailyLimit, bullets, published, order, reveniuPlanId }) => ({
-      slug, name, priceClp, dailyLimit, bullets, published, order, reveniuPlanId,
+    .map(({ slug, name, priceClp, dailyLimit, tiradasDia, bullets, published, order, reveniuPlanId }) => ({
+      slug, name, priceClp, dailyLimit, tiradasDia: tiradasDia ?? TIRADAS_POR_DEFECTO, bullets, published, order, reveniuPlanId,
     }))
     .sort((a, b) => a.order - b.order);
 }
@@ -53,6 +53,7 @@ export const upsert = internalMutation({
     name: v.string(),
     priceClp: v.number(),
     dailyLimit: v.number(),
+    tiradasDia: v.number(),
     bullets: v.array(v.string()),
     published: v.boolean(),
     order: v.number(),

@@ -1,8 +1,8 @@
 // Check de las reglas de planes. Correr: npx tsx plans.check.ts
 import assert from "node:assert";
-import { validarPlan, planPorDefecto, elegirPlan, bulletsVisibles, MONTO_MIN, MONTO_MAX } from "./convex/planRules.ts";
+import { validarPlan, planPorDefecto, elegirPlan, bulletsVisibles, MONTO_MIN, MONTO_MAX, TIRADAS_POR_DEFECTO } from "./convex/planRules.ts";
 
-const base = { slug: "silente", name: "Silente", priceClp: 6000, dailyLimit: 25, bullets: ["a"], published: true, order: 0 };
+const base = { slug: "silente", name: "Silente", priceClp: 6000, dailyLimit: 25, tiradasDia: 3, bullets: ["a"], published: true, order: 0 };
 assert.strictEqual(validarPlan(base), null);
 assert.match(validarPlan({ ...base, slug: "Con Espacio" })!, /slug/);
 assert.match(validarPlan({ ...base, priceClp: MONTO_MIN - 1 })!, /precio/);
@@ -23,6 +23,11 @@ assert.strictEqual(elegirPlan([oculto, base, p2], "viejo")?.slug, "silente"); //
 assert.strictEqual(elegirPlan([oculto], undefined), null);
 
 // La cuota siempre encabeza los beneficios: no puede quedar un texto que la contradiga.
-assert.deepStrictEqual(bulletsVisibles(base), ["25 mensajes al día por WhatsApp", "a"]);
+assert.deepStrictEqual(bulletsVisibles(base), ["25 mensajes al día con Luna", "3 tiradas de tarot al día con Celeste", "a"]);
+
+// Tiradas de Celeste: entero 1..50, con default para los planes previos.
+assert.match(validarPlan({ ...base, tiradasDia: 0 })!, /tiradas/);
+assert.match(validarPlan({ ...base, tiradasDia: 2.5 })!, /tiradas/);
+assert.strictEqual(planPorDefecto(3000).tiradasDia, TIRADAS_POR_DEFECTO);
 
 console.log("plans.check.ts ok");

@@ -59,6 +59,15 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
     const pedido = pedidoDeTirada(reply) ?? (inventadas.length ? { antes: "", n: 3, pregunta: "" } : null);
     if (pedido) {
       // Celeste pidió cartas: el código las saca (nunca el LLM), se muestran y ella las lee.
+      const t = await ctx.runMutation(internal.messages.consumeTirada, { chatId });
+      if (!t.ok) {
+        const aviso = `Por hoy ya sacamos ${t.limit === 1 ? "tu tirada" : `tus ${t.limit} tiradas`} 🃏 Mañana las cartas vuelven a la mesa; si quieres, seguimos conversando sobre lo que ya salió.`;
+        await ctx.runMutation(internal.messages.addMessage, {
+          chatId, oracle: slug, role: "assistant", content: aviso, tras: ultimoMsg?._creationTime,
+        });
+        await sendTrozos(chatId, aviso);
+        return ultimoMsg?._creationTime ?? Date.now();
+      }
       if (pedido.antes) await sendTrozos(chatId, pedido.antes);
       const sacadas = tirar(pedido.n);
       const tirada = describirTirada(sacadas, pedido.pregunta || ultimo);

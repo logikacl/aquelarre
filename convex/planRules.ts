@@ -5,6 +5,7 @@ export type Plan = {
   name: string;
   priceClp: number;
   dailyLimit: number;
+  tiradasDia: number;
   bullets: string[];
   published: boolean;
   order: number;
@@ -17,6 +18,8 @@ export const MONTO_MIN = 500;
 export const MONTO_MAX = 200000;
 // Cuota histórica (DAILY_LIMIT antes de los planes). Es la del plan por defecto.
 export const CUOTA_POR_DEFECTO = 10;
+// Tiradas de tarot con Celeste por día. Default de los planes previos al 2026-11-30.
+export const TIRADAS_POR_DEFECTO = 3;
 
 export function validarPlan(p: Omit<Plan, "reveniuPlanId">): string | null {
   if (!/^[a-z0-9-]{2,32}$/.test(p.slug)) return "slug inválido: minúsculas, números y guiones";
@@ -25,6 +28,8 @@ export function validarPlan(p: Omit<Plan, "reveniuPlanId">): string | null {
     return `precio inválido: entero entre ${MONTO_MIN} y ${MONTO_MAX}`;
   if (!Number.isInteger(p.dailyLimit) || p.dailyLimit < 1 || p.dailyLimit > 500)
     return "mensajes por día inválido: entero entre 1 y 500";
+  if (!Number.isInteger(p.tiradasDia) || p.tiradasDia < 1 || p.tiradasDia > 50)
+    return "tiradas por día inválidas: entero entre 1 y 50";
   return null;
 }
 
@@ -33,6 +38,7 @@ export const planPorDefecto = (priceClp: number, reveniuPlanId?: number): Plan =
   name: "Conversación privada",
   priceClp,
   dailyLimit: CUOTA_POR_DEFECTO,
+  tiradasDia: TIRADAS_POR_DEFECTO,
   bullets: [
     "Disponible 24 horas al día",
     "Historial de conversaciones guardado",
@@ -51,7 +57,8 @@ export function elegirPlan<T extends Plan>(plans: T[], slug: string | undefined)
   return publicados.find((p) => p.slug === slug) ?? publicados[0] ?? null;
 }
 
-export const bulletsVisibles = (p: Pick<Plan, "dailyLimit" | "bullets">) => [
-  `${p.dailyLimit} mensajes al día por WhatsApp`,
+export const bulletsVisibles = (p: Pick<Plan, "dailyLimit" | "tiradasDia" | "bullets">) => [
+  `${p.dailyLimit} mensajes al día con Luna`,
+  `${p.tiradasDia} tiradas de tarot al día con Celeste`,
   ...p.bullets,
 ];

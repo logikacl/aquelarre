@@ -55,7 +55,7 @@ export const checkout = httpAction(async (ctx, req) => {
   return json({ completionUrl: sub.completionUrl, securityToken: sub.securityToken, linkToken });
 });
 
-// POST /api/subscription { email } → { status, chatId, phone, plan: { slug, name, dailyLimit } | null }
+// POST /api/subscription { email } → { status, chatId, phone, plan: { slug, name, dailyLimit, tiradasDia } | null }
 export const subscription = httpAction(async (ctx, req) => {
   const bad = checkSecret(req);
   if (bad) return bad;
@@ -83,7 +83,7 @@ export const subscription = httpAction(async (ctx, req) => {
     status: sub.status,
     chatId: sub.chatId ?? null,
     phone,
-    plan: { slug: plan.slug, name: plan.name, dailyLimit: plan.dailyLimit },
+    plan: { slug: plan.slug, name: plan.name, dailyLimit: plan.dailyLimit, tiradasDia: plan.tiradasDia },
   });
 });
 

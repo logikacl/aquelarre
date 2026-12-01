@@ -5,7 +5,7 @@ import { campoAdmin as campo } from "@/lib/format";
 
 export type AdminPlan = PlanInput & { reveniuPlanId?: number };
 
-const NUEVO: AdminPlan = { slug: "", name: "", priceClp: 6000, dailyLimit: 25, bullets: [], published: false, order: 0 };
+const NUEVO: AdminPlan = { slug: "", name: "", priceClp: 6000, dailyLimit: 25, tiradasDia: 3, bullets: [], published: false, order: 0 };
 
 // Un plan = una tarjeta. El slug no se edita una vez creado: es la clave que guardan las
 // suscripciones; cambiarlo dejaría a sus suscriptores en el plan por defecto.
@@ -29,6 +29,7 @@ export default function PlanEditor({ plan, nuevo = false }: { plan?: AdminPlan; 
         name: p.name.trim(),
         priceClp: p.priceClp,
         dailyLimit: p.dailyLimit,
+        tiradasDia: p.tiradasDia,
         bullets: bullets.split("\n").map((b) => b.trim()).filter(Boolean),
         published: p.published,
         order: p.order,
@@ -71,8 +72,12 @@ export default function PlanEditor({ plan, nuevo = false }: { plan?: AdminPlan; 
           <input className={campo} type="number" min={500} max={200000} value={p.priceClp} onChange={(e) => set("priceClp", Number(e.target.value))} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Mensajes por día
+          Mensajes por día (Luna)
           <input className={campo} type="number" min={1} max={500} value={p.dailyLimit} onChange={(e) => set("dailyLimit", Number(e.target.value))} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Tiradas de tarot por día (Celeste)
+          <input className={campo} type="number" min={1} max={50} value={p.tiradasDia ?? 3} onChange={(e) => set("tiradasDia", Number(e.target.value))} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Orden (menor = primero)
@@ -84,7 +89,7 @@ export default function PlanEditor({ plan, nuevo = false }: { plan?: AdminPlan; 
         </label>
       </div>
       <label className="flex flex-col gap-1 text-sm">
-        Beneficios, uno por línea. El primero lo pone el sistema: «{p.dailyLimit} mensajes al día por WhatsApp».
+        Beneficios, uno por línea. Los dos primeros los pone el sistema: «{p.dailyLimit} mensajes al día con Luna» y «{p.tiradasDia ?? 3} tiradas de tarot al día con Celeste».
         <textarea className={campo} rows={5} value={bullets} onChange={(e) => { setBullets(e.target.value); setEstado("idle"); }} />
       </label>
       <p className="text-xs text-on-surface-variant">
