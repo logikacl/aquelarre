@@ -40,6 +40,8 @@ async function ensure(ctx: any, chatId: number, oracle?: string) {
     chatId,
     oracle: oracle ?? DEFAULT_ORACLE,
     elegir: !oracle, // sin guía en el enlace de entrada ⇒ pasa por la recepción
+    // Entrada directa a Luna (/wa?con=luna): la carta se pide apenas consienta.
+    ...(oracle === "luna" ? { onboarding: "birth" as const } : {}),
     consented: false,
     updatedAt: Date.now(),
   });

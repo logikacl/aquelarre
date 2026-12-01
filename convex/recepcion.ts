@@ -37,15 +37,15 @@ export const TEXTO_RECEPCION = (nombre: string) => `Hola, ${nombre} ✨ Te damos
 Cuando quieras cambiar, escribe *menú*.`;
 
 export const PASO_A_GUIA: Record<Guia, string> = {
-  luna: "Te dejo con Luna 🌙 Cuéntale qué te trae hoy.",
-  celeste: "Te dejo con Celeste 🃏 Cuéntale qué te ronda y, cuando quieras, ella saca las cartas.",
+  luna: "Te dejo con Luna 🌙",
+  celeste: "Te dejo con Celeste 🃏",
 };
 
 // Lo que cada guía sabe de la casa: que existe la otra y cómo se pasa a ella. Va en código y
 // no en el prompt editable de /admin para que funcione aunque se edite la personalidad.
 const OTRA: Record<Guia, { nombre: string; que: string; ejemplo: string }> = {
   luna: { nombre: "Celeste", que: "lee el tarot", ejemplo: "¿Seguimos con tu carta, o prefieres que Celeste te tire el tarot sobre esto? 🃏" },
-  celeste: { nombre: "Luna", que: "lee la carta astral y el cielo del momento", ejemplo: "¿Sacamos otra tirada, o prefieres conversar con Luna sobre tu carta astral? 🌙" },
+  celeste: { nombre: "Luna", que: "lee la carta astral y el cielo del momento", ejemplo: "¿Te tiro las cartas de nuevo, o prefieres conversar con Luna sobre tu carta astral? 🌙" },
 };
 
 export function bloqueCasa(guia: string): string {

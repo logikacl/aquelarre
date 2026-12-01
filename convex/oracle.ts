@@ -11,14 +11,15 @@ import { llamarModelo, ErrorLLM, type MensajeLLM } from "./llm";
 import { bloqueCasa } from "./recepcion";
 
 // Responde con la guía de la conversación: Luna (carta natal + cielo) o Celeste (tarot).
+// `saludo` (primer nombre, o ""): la persona acaba de pasar a esta guía y ella la saluda.
 export const respond = internalAction({
-  args: { chatId: v.number() },
-  handler: async (ctx, { chatId }) => {
+  args: { chatId: v.number(), saludo: v.optional(v.string()) },
+  handler: async (ctx, { chatId, saludo }) => {
     // Si la respuesta falla, cuenta desde que empezó: solo se reintenta si la persona escribe
     // algo nuevo (con el LLM caído, reintentar lo viejo sería un bucle).
     let respondidoHasta = Date.now();
     try {
-      respondidoHasta = await responder(ctx, chatId);
+      respondidoHasta = await responder(ctx, chatId, saludo);
     } finally {
       // Lo que la persona escribió mientras se respondía se responde ahora, en una sola vuelta.
       if (await ctx.runMutation(internal.messages.soltarTurno, { chatId, desde: respondidoHasta })) {
@@ -30,7 +31,7 @@ export const respond = internalAction({
 
 // Genera y envía la respuesta. Devuelve el _creationTime del último mensaje de la persona que
 // tuvo en cuenta (para saber si llegaron otros mientras tanto).
-async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
+async function responder(ctx: ActionCtx, chatId: number, saludo?: string): Promise<number> {
   const convo = await ctx.runQuery(internal.messages.getConversation, { chatId });
   const slug = convo?.oracle ?? DEFAULT_ORACLE;
   const history = await ctx.runQuery(internal.messages.recentMessages, { chatId, oracle: slug });
@@ -38,6 +39,16 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
   const ultimoMsg = history.findLast((m) => m.role === "user");
   const ultimo = ultimoMsg?.content;
   const conversacion: MensajeLLM[] = history.map((m) => ({ role: m.role, content: m.content }));
+  if (saludo !== undefined) {
+    // Indicación solo para el LLM; no se guarda como mensaje de la persona.
+    conversacion.push({
+      role: "user",
+      content: `[Indicación interna, no es un mensaje de la persona] Acaba de pasar a conversar contigo en Silente. ` +
+        (saludo ? `Empieza con "Hola ${saludo}," (o con su nombre completo si lo conoces por lo que sabes de ella), ` : "Salúdala, ") +
+        `preséntate en una frase y pregunta qué te trae hoy. ` +
+        `Si por lo que sabes de ella hay un tema abierto, puedes mencionarlo. Dos o tres frases, sin tirar cartas todavía.`,
+    });
+  }
 
   const llamar = async (system: string, maxTokens: number) => {
     try {
@@ -55,14 +66,16 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
     const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${bloqueCasa("celeste")}`;
     reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
     // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
-    const inventadas = cartasInventadas(reply, convo?.tirada);
+    const inventadas = saludo !== undefined ? [] : cartasInventadas(reply, convo?.tirada);
     if (inventadas.length) console.log(`[celeste] leyó cartas sin tirada (${inventadas.join(", ")}): se saca una real`);
-    const pedido = pedidoDeTirada(reply) ?? (inventadas.length ? { antes: "", n: 3, pregunta: "" } : null);
+    const pedido = saludo !== undefined ? null
+      : pedidoDeTirada(reply) ?? (inventadas.length ? { antes: "", n: 3, pregunta: "" } : null);
+    reply = reply.replace(/\[TIRAR[^\]]*\]/gi, "").trim();
     if (pedido) {
       // Celeste pidió cartas: el código las saca (nunca el LLM), se muestran y ella las lee.
       const t = await ctx.runMutation(internal.messages.consumeTirada, { chatId });
       if (!t.ok) {
-        const aviso = `Por hoy ya sacamos ${t.limit === 1 ? "tu tirada" : `tus ${t.limit} tiradas`} 🃏 Mañana las cartas vuelven a la mesa; si quieres, seguimos conversando sobre lo que ya salió.`;
+        const aviso = `Por hoy ya usamos ${t.limit === 1 ? "tu tirada" : `tus ${t.limit} tiradas`} 🃏 Mañana las cartas vuelven a la mesa; si quieres, seguimos conversando sobre lo que ya salió.`;
         await ctx.runMutation(internal.messages.addMessage, {
           chatId, oracle: slug, role: "assistant", content: aviso, tras: ultimoMsg?._creationTime,
         });

@@ -87,10 +87,14 @@ type Incoming = { chatId: number; text: string; nombre: string };
 // Qué toca tras consentir o elegir guía: la recepción, la carta de Luna o el paso a la guía.
 type Convo = { oracle: string; elegir?: boolean; onboarding?: "birth" | "time"; astro?: unknown };
 const faltaCarta = (c: Convo) => c.oracle === "luna" && (c.onboarding === "birth" || !c.astro);
-async function siguientePaso(c: Convo, chatId: number, nombre: string) {
+async function siguientePaso(ctx: ActionCtx, c: Convo, chatId: number, nombre: string) {
   if (c.elegir) return mostrarRecepcion(chatId, nombre);
   if (faltaCarta(c)) return send(chatId, `Te dejo con Luna 🌙\n\n${askBirth(nombre)}`);
-  return send(chatId, PASO_A_GUIA[c.oracle as Guia] ?? PASO_A_GUIA.luna);
+  await send(chatId, PASO_A_GUIA[c.oracle as Guia] ?? PASO_A_GUIA.luna);
+  // La guía saluda con su voz, por el nombre (ya reducido a la primera palabra del perfil).
+  if (await ctx.runMutation(internal.messages.tomarTurno, { chatId })) {
+    await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId, saludo: nombre === "consultante" ? "" : nombre });
+  }
 }
 
 // Un mensaje para la guía: gasta la cuota del día, se guarda y se responde async, de a una
@@ -107,7 +111,10 @@ async function aLaGuia(ctx: ActionCtx, chatId: number, oracle: string, text: str
   }
 }
 
-const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming) => {
+const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre: perfil }: Incoming) => {
+  // Solo la primera palabra del nombre del perfil de WhatsApp: es más cálido en los textos y
+  // el perfil puede traer apellidos, que no se repiten ni van al LLM.
+  const nombre = perfil.trim().split(/\s+/)[0] || "consultante";
   if (text.length > MAX_LEN) {
     await send(chatId, TOO_LONG);
     return ok();
@@ -169,7 +176,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
     // Si escribió algo antes de aceptar ("Hola Luna") y su guía está lista, ella lo responde:
     // un texto fijo de traspaso no tiene sentido para quien ya estaba conversando con ella.
     if (convo.pendiente && !c.elegir && !faltaCarta(c)) await aLaGuia(ctx, chatId, c.oracle, convo.pendiente);
-    else await siguientePaso(c, chatId, nombre);
+    else await siguientePaso(ctx, c, chatId, nombre);
     return ok();
   }
 
@@ -191,7 +198,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   if (pedido && "guia" in pedido && (convo.elegir || pedido.guia !== convo.oracle)) {
     await ctx.scheduler.runAfter(0, internal.ficha.actualizar, { chatId });
     const c = await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: pedido.guia });
-    await siguientePaso(c!, chatId, nombre);
+    await siguientePaso(ctx, c!, chatId, nombre);
     return ok();
   }
   if (convo.elegir) {

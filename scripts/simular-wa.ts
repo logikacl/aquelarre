@@ -1,6 +1,7 @@
 // Hace de teléfono contra el bot real en pruebas (utmost con SIMULAR_WA=1).
 // Cada línea entra por convex/http.ts:simular; lo que el bot "envía" sale del log [sim].
 // Correr: npx tsx scripts/simular-wa.ts <chatId>   (un chatId con suscripción activa en utmost)
+// Nombre del perfil de WhatsApp simulado: SIM_NOMBRE="Juan Ignacio" (por defecto "Prueba").
 // Botones: escribe su id (acepto, luna, celeste, promos). /salir para terminar.
 import { execFileSync, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -48,7 +49,7 @@ for await (const linea of lineas) {
   if (linea.trim() === "/salir") break;
   if (!linea.trim()) continue;
   console.log(`\ntú> ${linea}`);
-  execFileSync("npx", ["convex", "run", "http:simular", JSON.stringify({ chatId, text: linea })], { stdio: "ignore" });
+  execFileSync("npx", ["convex", "run", "http:simular", JSON.stringify({ chatId, text: linea, nombre: process.env.SIM_NOMBRE ?? "Prueba" })], { stdio: "ignore" });
   if (!process.stdin.isTTY) await esperarSilencio();
 }
 await esperarSilencio(); // últimos mensajes antes de cerrar
