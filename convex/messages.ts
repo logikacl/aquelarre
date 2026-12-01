@@ -56,7 +56,7 @@ export const recordConsent = internalMutation({
   handler: async (ctx, { chatId, version }) => {
     const convo = await ensure(ctx, chatId);
     // El onboarding de la carta ya no arranca acá: es solo para Luna (ver elegirGuia).
-    await ctx.db.patch(convo._id, { consented: true, consentVersion: version, updatedAt: Date.now() });
+    await ctx.db.patch(convo._id, { consented: true, consentVersion: version, pendiente: undefined, updatedAt: Date.now() });
     await ctx.db.insert("consent", { chatId, version, at: Date.now() });
   },
 });
@@ -123,6 +123,14 @@ export const guardarTirada = internalMutation({
   handler: async (ctx, { chatId, tirada }) => {
     const convo = await ensure(ctx, chatId);
     await ctx.db.patch(convo._id, { tirada, updatedAt: Date.now() });
+  },
+});
+
+export const guardarPendiente = internalMutation({
+  args: { chatId: v.number(), text: v.string() },
+  handler: async (ctx, { chatId, text }) => {
+    const convo = await ensure(ctx, chatId);
+    await ctx.db.patch(convo._id, { pendiente: text });
   },
 });
 

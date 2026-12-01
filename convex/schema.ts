@@ -37,6 +37,9 @@ export default defineSchema({
     consentVersion: v.optional(v.string()),
     // Desde cuándo hay una respuesta en curso (convex/turno.ts). Ausente = nadie respondiendo.
     respondiendoDesde: v.optional(v.number()),
+    // Mensaje que llegó mientras se pedía el consentimiento ("Hola Luna"). Al aceptar, la guía lo
+    // responde en vez de mandar un texto fijo. Se borra al consentir.
+    pendiente: v.optional(v.string()),
     // Cuota de hoy por guía (convex/quota.ts). Reemplaza quotaDay/quotaCount, que quedan sin
     // uso: el contador se reinicia cada día, así que no hace falta migrarlos.
     // Ficha de memoria compartida entre guías (convex/ficha.ts). Sin apellidos, empresas ni

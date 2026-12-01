@@ -29,13 +29,17 @@ const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 // Igual a la VERSION de lib/legal.tsx (se suben juntas). Subirla pide «Acepto» de nuevo.
 const CONSENT_VERSION = "2026-11-30";
 
+// Lo que se acepta con «Acepto» (Ley 21.719): qué se guarda, IA, transferencia y borrado.
+const AVISO_DATOS = `Guardamos lo mínimo para no repetirnos. Todo se procesa con IA en EE.UU. y puedes borrarlo cuando quieras.`;
+
 const WELCOME = `Hola. Te damos la bienvenida a Silente: un espacio privado para conversar sobre lo que traes hoy con nuestras guías, Luna (astrología) y Celeste (tarot).
 
-Guardamos lo mínimo para no repetirnos. Todo se procesa con IA en EE.UU. y puedes borrarlo cuando quieras.
+${AVISO_DATOS}`;
 
-`;
+// A quien ya había aceptado una versión anterior: la novedad y el aviso, sin volver a darle la bienvenida.
+const RECONSENT = `Actualizamos Silente: ahora también está Celeste, que lee el tarot 🃏 Para seguir, necesitamos que aceptes de nuevo.
 
-const RECONSENT = `Actualizamos Silente: ahora también está Celeste, que lee el tarot, y recordamos lo esencial de lo que nos cuentas para darte continuidad. Para seguir necesitamos que aceptes de nuevo:`;
+${AVISO_DATOS}`;
 
 const NEED_CONSENT = `Para conversar necesitamos antes tu consentimiento. Te lo contamos de nuevo:`;
 
@@ -82,10 +86,25 @@ type Incoming = { chatId: number; text: string; nombre: string };
 
 // Qué toca tras consentir o elegir guía: la recepción, la carta de Luna o el paso a la guía.
 type Convo = { oracle: string; elegir?: boolean; onboarding?: "birth" | "time"; astro?: unknown };
+const faltaCarta = (c: Convo) => c.oracle === "luna" && (c.onboarding === "birth" || !c.astro);
 async function siguientePaso(c: Convo, chatId: number, nombre: string) {
   if (c.elegir) return mostrarRecepcion(chatId, nombre);
-  if (c.oracle === "luna" && (c.onboarding === "birth" || !c.astro)) return send(chatId, `Te dejo con Luna 🌙\n\n${askBirth(nombre)}`);
+  if (faltaCarta(c)) return send(chatId, `Te dejo con Luna 🌙\n\n${askBirth(nombre)}`);
   return send(chatId, PASO_A_GUIA[c.oracle as Guia] ?? PASO_A_GUIA.luna);
+}
+
+// Un mensaje para la guía: gasta la cuota del día, se guarda y se responde async, de a una
+// respuesta por conversación (convex/turno.ts).
+async function aLaGuia(ctx: ActionCtx, chatId: number, oracle: string, text: string) {
+  const cuota = await ctx.runMutation(internal.messages.consumeQuota, { chatId, guia: oracle });
+  if (!cuota.ok) {
+    await send(chatId, oracle === "celeste" ? noQuotaCeleste : noQuota(cuota.limit));
+    return;
+  }
+  await ctx.runMutation(internal.messages.addMessage, { chatId, oracle, role: "user", content: text });
+  if (await ctx.runMutation(internal.messages.tomarTurno, { chatId })) {
+    await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId });
+  }
 }
 
 const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming) => {
@@ -136,6 +155,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   }
 
   if (esStart || !convo) {
+    if (!esStart) await ctx.runMutation(internal.messages.guardarPendiente, { chatId, text });
     await pedirConsentimiento(chatId, WELCOME);
     return ok();
   }
@@ -145,16 +165,19 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   // explícito de Ley 21.719 y no se aceptan por más que sea tentador facilitarlo.
   if (esConsentimiento(text)) {
     await ctx.runMutation(internal.messages.recordConsent, { chatId, version: CONSENT_VERSION });
-    const c = await ctx.runQuery(internal.messages.getConversation, { chatId });
-    await siguientePaso(c!, chatId, nombre);
+    const c = (await ctx.runQuery(internal.messages.getConversation, { chatId }))!;
+    // Si escribió algo antes de aceptar ("Hola Luna") y su guía está lista, ella lo responde:
+    // un texto fijo de traspaso no tiene sentido para quien ya estaba conversando con ella.
+    if (convo.pendiente && !c.elegir && !faltaCarta(c)) await aLaGuia(ctx, chatId, c.oracle, convo.pendiente);
+    else await siguientePaso(c, chatId, nombre);
     return ok();
   }
 
   // Puerta de consentimiento (Ley 21.719): nada llega a una guía sin consentimiento previo a
   // la versión vigente de los documentos.
   if (!convo.consented || convo.consentVersion !== CONSENT_VERSION) {
-    const aviso = convo.consented ? RECONSENT : NEED_CONSENT;
-    await pedirConsentimiento(chatId, `${aviso}\n\n${WELCOME}`);
+    await ctx.runMutation(internal.messages.guardarPendiente, { chatId, text });
+    await pedirConsentimiento(chatId, convo.consented ? RECONSENT : `${NEED_CONSENT}\n\n${WELCOME}`);
     return ok();
   }
 
@@ -227,17 +250,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
 
   // Cuota diaria por guía: solo los mensajes a las guías la gastan (comandos, recepción y
   // onboarding no).
-  const cuota = await ctx.runMutation(internal.messages.consumeQuota, { chatId, guia: convo.oracle });
-  if (!cuota.ok) {
-    await send(chatId, convo.oracle === "celeste" ? noQuotaCeleste : noQuota(cuota.limit));
-    return ok();
-  }
-
-  await ctx.runMutation(internal.messages.addMessage, { chatId, oracle: convo.oracle, role: "user", content: text });
-  // Responde async (200 inmediato), de a una respuesta por conversación (convex/turno.ts).
-  if (await ctx.runMutation(internal.messages.tomarTurno, { chatId })) {
-    await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId });
-  }
+  await aLaGuia(ctx, chatId, convo.oracle, text);
   return ok();
 };
 
