@@ -1,6 +1,6 @@
 // Textos legales de Silente: Términos, Política de Privacidad y Política de Reembolso.
 //
-// Marca (2026-11-22): Silente, con Luna como su guía digital. La redacción de marca sigue la
+// Marca (2026-11-22): Silente, con Luna como su guía digital; desde el 2026-11-30 también Celeste (tarot). La redacción de marca sigue la
 // versión de Esteban (silente-web, 2026-10-07); el contenido jurídico y los hechos técnicos son
 // los de este archivo. Precio y mensajes por día NO van con números: son de cada plan (tabla
 // `plans`) y se informan en la ficha del plan antes de contratar.
@@ -23,7 +23,7 @@
 // ponytail: un solo archivo con los dos documentos como datos + su renderer. Las páginas
 // de /terminos y /privacidad son tres líneas cada una.
 
-export const VERSION = "2026-11-25";
+export const VERSION = "2026-11-30";
 
 export const EMPRESA = {
   razonSocial: "Logika Sistemas SpA",
@@ -52,7 +52,7 @@ export const TERMINOS: Documento = {
     {
       t: "1. Aceptación de los Términos",
       b: [
-        "La aceptación se realiza al crear tu cuenta y al usar el servicio. Además, antes de tu primera conversación, Luna, la guía digital de Silente, te explica en el chat qué datos se guardan y cómo se procesan, y solo comienza a conversar cuando tocas el botón «Acepto» (o escribes «acepto»): ese es tu consentimiento expreso para el tratamiento descrito en la Política de Privacidad. No hay casillas premarcadas ni aceptaciones tácitas.",
+        "La aceptación se realiza al crear tu cuenta y al usar el servicio. Además, antes de tu primera conversación, Silente te explica en el chat qué datos se guardan y cómo se procesan, y solo comienza a conversar cuando tocas el botón «Acepto» (o escribes «acepto»): ese es tu consentimiento expreso para el tratamiento descrito en la Política de Privacidad. No hay casillas premarcadas ni aceptaciones tácitas.",
         "Conservamos registro de la versión de los Términos y de la Política de Privacidad que aceptaste y de la fecha de tu aceptación. Estos Términos constituyen un contrato de adhesión regido por la legislación chilena.",
       ],
     },
@@ -61,8 +61,8 @@ export const TERMINOS: Documento = {
       b: [
         {
           ul: [
-            "Servicio: Silente, incluyendo el sitio web, tu cuenta y la conversación privada por WhatsApp con Luna, la guía digital de Silente.",
-            "Canal: WhatsApp, donde conversas en privado con Luna, la guía digital de Silente.",
+            "Servicio: Silente, incluyendo el sitio web, tu cuenta y la conversación privada por WhatsApp con las guías digitales de Silente, Luna y Celeste.",
+            "Canal: WhatsApp, donde conversas en privado con las guías digitales de Silente, Luna y Celeste.",
             "Usuario / tú: la persona natural mayor de edad que se registra y usa el Servicio.",
             "Contenido generado: los mensajes y respuestas producidos automáticamente por la inteligencia artificial.",
             "Datos de nacimiento: la ciudad, la fecha y (opcionalmente) la hora que entregas para calcular tu carta.",
@@ -74,21 +74,21 @@ export const TERMINOS: Documento = {
     {
       t: "3. Qué es el servicio",
       b: [
-        "Silente es un servicio de entretenimiento, reflexión y autoconocimiento: un espacio para explorar tus preguntas sobre amor, relaciones, decisiones y futuro conversando en privado por WhatsApp con Luna, la guía digital de Silente, un personaje de inteligencia artificial que interpreta tu consulta con el lenguaje simbólico de la astrología y de otras tradiciones adivinatorias. Para hacerlo te pedimos tu ciudad, fecha y —si la sabes— hora de nacimiento, con las que calculamos tu signo solar, tu signo lunar y tu ascendente, y los combinamos con el estado del cielo del día (fase lunar, planetas por signo, retrógrados) y con el historial reciente de tu conversación.",
+        "Silente es un servicio de entretenimiento, reflexión y autoconocimiento: un espacio para explorar tus preguntas sobre amor, relaciones, decisiones y futuro conversando en privado por WhatsApp con dos guías digitales, personajes de inteligencia artificial: Luna, que interpreta tu consulta con el lenguaje simbólico de la astrología, y Celeste, que lo hace con el tarot. Para conversar con Luna te pedimos tu ciudad, fecha y —si la sabes— hora de nacimiento, con las que calculamos tu signo solar, tu signo lunar y tu ascendente, y los combinamos con el estado del cielo del día (fase lunar, planetas por signo, retrógrados) y con el historial reciente de tu conversación. Celeste no usa datos de nacimiento: las cartas de cada tirada las elige al azar el sistema, no la inteligencia artificial.",
         "El servicio incluye una función de memoria: guardamos tus mensajes y las respuestas para darle continuidad a la conversación. Puedes empezar una lectura desde cero, borrando ese historial, escribiendo «/nueva» en el chat.",
       ],
     },
     {
       t: "4. Transparencia sobre la inteligencia artificial",
       b: [
-        "No estás conversando con una persona real, ni con un astrólogo profesional, ni con un vidente. Ningún ser humano lee ni responde tus mensajes en tiempo real. Luna es una guía digital generada por software, sin conciencia, intención ni facultades adivinatorias.",
+        "No estás conversando con una persona real, ni con un astrólogo o tarotista profesional, ni con un vidente. Ningún ser humano lee ni responde tus mensajes en tiempo real. Luna y Celeste son guías digitales generadas por software, sin conciencia, intención ni facultades adivinatorias.",
         "El Contenido generado puede contener errores, imprecisiones, omisiones o afirmaciones inventadas, incluidos cálculos astrológicos equivocados o atribuciones falsas a autores o tradiciones. Las respuestas se producen con modelos de lenguaje de terceros (a la fecha de esta versión, un modelo abierto ejecutado en la infraestructura de Fireworks AI, en Estados Unidos; el detalle vigente está en la Política de Privacidad, sección 8).",
       ],
     },
     {
       t: "5. Naturaleza del contenido astrológico",
       b: [
-        "La astrología es un sistema simbólico de interpretación. No es una ciencia ni tiene valor predictivo comprobado, y así te lo decimos de frente: lo que recibes son lecturas simbólicas ofrecidas con fines de entretenimiento y reflexión personal, no afirmaciones sobre hechos futuros ni diagnósticos sobre tu vida, tu salud, tus relaciones o tu situación económica.",
+        "La astrología es un sistema simbólico de interpretación. No es una ciencia ni tiene valor predictivo comprobado, y así te lo decimos de frente: lo que recibes son lecturas simbólicas ofrecidas con fines de entretenimiento y reflexión personal, no afirmaciones sobre hechos futuros ni diagnósticos sobre tu vida, tu salud, tus relaciones o tu situación económica. Lo mismo vale para el tarot: las tiradas son lecturas simbólicas para la reflexión, no predicciones.",
         "Las decisiones que tomes son tuyas y son tu responsabilidad. No prometemos ningún resultado, beneficio, acierto ni efecto derivado del uso del servicio.",
       ],
     },
@@ -124,7 +124,7 @@ export const TERMINOS: Documento = {
     {
       t: "9. Acceso al chat",
       b: [
-        "Tu suscripción se vincula al número de WhatsApp que registras en tu cuenta: cuando le escribes a Luna desde ese número, el chat queda conectado. Puedes cambiar el número desde «Mi cuenta»; al escribir desde el nuevo, la suscripción pasa a ese número y el anterior deja de tener acceso. Debe ser un número de tu titularidad. La cuenta y el chat son para uso personal de una sola persona; no puedes compartirlos, revenderlos ni cederlos.",
+        "Tu suscripción se vincula al número de WhatsApp que registras en tu cuenta: cuando nos escribes desde ese número, el chat queda conectado. Puedes cambiar el número desde «Mi cuenta»; al escribir desde el nuevo, la suscripción pasa a ese número y el anterior deja de tener acceso. Debe ser un número de tu titularidad. La cuenta y el chat son para uso personal de una sola persona; no puedes compartirlos, revenderlos ni cederlos.",
         "El canal del servicio es WhatsApp. Tu conversación queda vinculada al número de WhatsApp con el que abras el chat: si cambias de número, tu lectura comienza de cero y el historial anterior no se traslada.",
         "El uso de WhatsApp se rige además por los términos y la política de privacidad de Meta. Es un servicio ajeno a nosotros y no respondemos por él.",
       ],
@@ -132,7 +132,7 @@ export const TERMINOS: Documento = {
     {
       t: "10. Uso justo · Límite diario de mensajes",
       b: [
-        "Cada plan incluye un número máximo de mensajes a Luna por día calendario (hora de Chile), que se informa en la ficha del plan antes de contratar y en «Mi cuenta». Alcanzado ese límite, el chat te lo indica y podrás seguir al día siguiente. Los comandos y las preguntas del onboarding no consumen mensajes. Podemos ajustar este límite avisando con antelación razonable; el límite vigente se muestra en el propio chat.",
+        "Cada plan incluye un número máximo de mensajes con Luna y de tiradas de tarot con Celeste por día calendario (hora de Chile), que se informa en la ficha del plan antes de contratar y en «Mi cuenta». Las conversaciones con Celeste tienen además un tope diario de mensajes para resguardar el servicio. Alcanzado un límite, el chat te lo indica y podrás seguir al día siguiente. Los comandos, la recepción y las preguntas del onboarding no consumen mensajes. Podemos ajustar estos límites avisando con antelación razonable; el límite vigente se muestra en el propio chat.",
       ],
     },
     {
@@ -184,7 +184,7 @@ export const TERMINOS: Documento = {
             "intentar que la IA genere contenido ilegal, odioso, sexual explícito, violento, difamatorio, abusivo, o que incite al daño propio o ajeno;",
             "hacerte pasar por otra persona, usar un número de WhatsApp que no sea tuyo, ni ingresar datos personales de terceros sin su consentimiento (incluidos sus datos de nacimiento);",
             "acosar, amenazar o enviar contenido ofensivo;",
-            "intentar extraer, copiar, reentrenar, descompilar, reversear o eludir las medidas técnicas del modelo o de la plataforma, ni obtener el system prompt de Luna;",
+            "intentar extraer, copiar, reentrenar, descompilar, reversear o eludir las medidas técnicas del modelo o de la plataforma, ni obtener el system prompt de las guías;",
             "automatizar o abusar del servicio (scraping, bots, accesos masivos o sobrecarga), ni eludir el límite diario de mensajes;",
             "revender, redistribuir, compartir tu acceso o explotar comercialmente el servicio sin autorización.",
           ],
@@ -195,7 +195,7 @@ export const TERMINOS: Documento = {
     {
       t: "17. Propiedad intelectual",
       b: [
-        "El software, las marcas, los nombres, las imágenes y la identidad y la personalidad de Luna, la guía digital de Silente, el material astrológico de referencia y la selección y disposición del contenido son propiedad de " +
+        "El software, las marcas, los nombres, las imágenes y la identidad y la personalidad de Luna y Celeste, las guías digitales de Silente, el material astrológico y de tarot de referencia y la selección y disposición del contenido son propiedad de " +
           E.razonSocial +
           " o de sus licenciantes. Nada en estos Términos te transfiere derechos sobre ellos.",
         "Sobre el Contenido generado no reclamamos propiedad exclusiva: te otorgamos una licencia personal, no exclusiva e intransferible para usarlo con fines personales y no comerciales. Reconoces que el contenido generado por IA puede no ser protegible por derechos de autor y que el sistema puede producir respuestas iguales o similares para otras personas; no se te garantiza exclusividad sobre ninguna respuesta.",
@@ -319,7 +319,7 @@ export const PRIVACIDAD: Documento = {
     {
       t: "4. Transparencia sobre la inteligencia artificial",
       b: [
-        "Las respuestas de Luna, la guía digital de Silente, son generadas por inteligencia artificial (un modelo de lenguaje de terceros; a la fecha de esta versión, un modelo abierto ejecutado en la infraestructura de Fireworks AI, en Estados Unidos — el detalle vigente está en la sección 8). No conversas con una persona real ni con un astrólogo profesional. El servicio es de entretenimiento, reflexión y autoconocimiento, y no sustituye orientación médica, psicológica, psiquiátrica, legal ni financiera. Si atraviesas una crisis o emergencia, acude a un profesional o llama a los servicios de urgencia (Emergencias: 131 · Salud Responde: 600 360 7777 · prevención del suicidio: *4141; más detalle en los Términos, sección 6).",
+        "Las respuestas de Luna y Celeste, las guías digitales de Silente, son generadas por inteligencia artificial (un modelo de lenguaje de terceros; a la fecha de esta versión, un modelo abierto ejecutado en la infraestructura de Fireworks AI, en Estados Unidos — el detalle vigente está en la sección 8). No conversas con una persona real ni con un astrólogo o tarotista profesional. El servicio es de entretenimiento, reflexión y autoconocimiento, y no sustituye orientación médica, psicológica, psiquiátrica, legal ni financiera. Si atraviesas una crisis o emergencia, acude a un profesional o llama a los servicios de urgencia (Emergencias: 131 · Salud Responde: 600 360 7777 · prevención del suicidio: *4141; más detalle en los Términos, sección 6).",
       ],
     },
     {
@@ -332,7 +332,8 @@ export const PRIVACIDAD: Documento = {
             "Número de WhatsApp: el que nos indicas al registrarte o en «Mi cuenta», en formato internacional. Es también el identificador con el que WhatsApp nos entrega tu conversación, y lo usamos para conectar tu suscripción con tu chat.",
             "Datos de nacimiento: ciudad, fecha y, si la conoces y decides entregarla, hora de nacimiento. La hora es opcional: sin ella no calculamos tu ascendente.",
             "Datos astrológicos derivados: tu signo solar, tu signo lunar y tu ascendente, calculados a partir de lo anterior.",
-            "Contenido de tus conversaciones: los mensajes que escribes y las respuestas que genera Luna.",
+            "Contenido de tus conversaciones: los mensajes que escribes y las respuestas que generan Luna y Celeste.",
+            "Ficha de memoria: un resumen breve de lo que nos cuentas —tu nombre de pila, los temas que traes y lo esencial de tus últimas lecturas— que generamos automáticamente para que Luna y Celeste no vuelvan a preguntarte lo mismo. Está instruida para no registrar apellidos, nombres de empresas o instituciones, direcciones, teléfonos, correos ni RUT, y además filtramos esos datos cuando tienen un formato reconocible. Se comparte entre las dos guías y se borra junto con todo tu historial cuando pides la supresión.",
             "Datos de suscripción: estado (pendiente, activa, por terminar, cancelada), fechas de cambio de estado, identificador de la suscripción en la pasarela de pago y, si la cancelas, el motivo y comentario que entregues en el formulario de baja. No almacenamos el número de tu tarjeta ni su código de seguridad (ver sección 11).",
             "Uso del servicio: la cuenta de mensajes que llevas en el día, para aplicar el límite diario de tu plan.",
             "Preferencia de promociones: si en el chat tocas «Quiero novedades», guardamos tu número de WhatsApp, la fecha y la versión de esta Política que aceptaste, aunque no tengas cuenta ni suscripción.",
@@ -370,7 +371,11 @@ export const PRIVACIDAD: Documento = {
                 "Ejecución del contrato y tu consentimiento",
               ],
               [
-                "Generar las respuestas de Luna y mantener la continuidad de la conversación (incluye contenido sensible)",
+                "Generar las respuestas de Luna y Celeste y mantener la continuidad de la conversación (incluye contenido sensible)",
+                "Tu consentimiento expreso",
+              ],
+              [
+                "Mantener tu ficha de memoria para dar continuidad entre conversaciones y guías (incluye contenido sensible)",
                 "Tu consentimiento expreso",
               ],
               [
@@ -378,7 +383,7 @@ export const PRIVACIDAD: Documento = {
                 "Ejecución del contrato y cumplimiento de un deber legal",
               ],
               [
-                "Aplicar el límite diario de mensajes de tu plan y prevenir abusos del servicio",
+                "Aplicar los límites diarios de tu plan (mensajes y tiradas) y prevenir abusos del servicio",
                 "Ejecución del contrato e interés legítimo",
               ],
               [
@@ -402,7 +407,7 @@ export const PRIVACIDAD: Documento = {
     {
       t: "8. Procesamiento mediante inteligencia artificial",
       b: [
-        "Para redactar cada respuesta, el contenido de la conversación sale de nuestros servidores y se procesa mediante un servicio de inteligencia artificial ubicado fuera de Chile. Aplicamos minimización de datos: en cada intercambio se envía únicamente el texto de tus mensajes y las respuestas de Luna (hasta los últimos 20 mensajes de la conversación en curso), la personalidad de Luna, tus datos astrológicos derivados —los nombres de tu signo solar, tu signo lunar y tu ascendente— y el estado del cielo del día, que es igual para todo el mundo.",
+        "Para redactar cada respuesta, el contenido de la conversación sale de nuestros servidores y se procesa mediante un servicio de inteligencia artificial ubicado fuera de Chile. Aplicamos minimización de datos: en cada intercambio se envía únicamente el texto de tus mensajes y las respuestas de la guía (hasta los últimos 20 mensajes de la conversación en curso con esa guía), la personalidad de la guía, tu ficha de memoria y, solo con Luna, tus datos astrológicos derivados —los nombres de tu signo solar, tu signo lunar y tu ascendente— y el estado del cielo del día, que es igual para todo el mundo. Con Celeste se envían además las cartas de la tirada en curso, que el sistema sacó al azar.",
         "No se envían junto con el contenido tu nombre, tu correo electrónico, tu número de WhatsApp, el identificador de tu chat, ni tu ciudad, fecha u hora exactas de nacimiento: esos datos se quedan en nuestra base de datos y solo viaja el signo ya calculado. El contenido, en cambio, sí puede incluir cualquier dato personal que tú mismo hayas escrito en la conversación.",
         "A la fecha de esta versión, el modelo se ejecuta en la infraestructura de Fireworks AI, Inc. (Estados Unidos), a la que enviamos ese contenido a través de su API. Nosotros no entrenamos ningún modelo con tus conversaciones, no las vendemos, no las usamos para publicidad y nuestro equipo no las lee, salvo que tú pidas ayuda con un problema, que sea imprescindible para investigar un abuso o que la ley nos obligue. Lo que no podemos garantizarte es qué hace el proveedor con el contenido una vez recibido: se rige por sus propios términos y política de privacidad, que pueden permitirle conservarlo temporalmente para operar el servicio, facturar, detectar abusos o cumplir la ley.",
         "Por eso este tratamiento se realiza únicamente con tu consentimiento expreso (sección 6) y puedes retirarlo en cualquier momento. Si cambiamos de proveedor de inteligencia artificial, incorporamos uno nuevo o cambia el país donde se procesa tu contenido, publicaremos una nueva versión de esta Política con su fecha y te lo notificaremos por un medio razonable antes de que el cambio te afecte.",
@@ -411,7 +416,7 @@ export const PRIVACIDAD: Documento = {
     {
       t: "9. Decisiones automatizadas",
       b: [
-        "Luna genera texto de forma automatizada, pero eso no es una decisión con efectos jurídicos ni significativos sobre ti: es contenido de entretenimiento y reflexión que tú evalúas libremente. No usamos tus conversaciones para perfilarte, ni para decidir sobre tu acceso a crédito, empleo, seguros, prestaciones ni ningún otro asunto de esa naturaleza.",
+        "Luna y Celeste generan texto de forma automatizada, pero eso no es una decisión con efectos jurídicos ni significativos sobre ti: es contenido de entretenimiento y reflexión que tú evalúas libremente. No usamos tus conversaciones para perfilarte, ni para decidir sobre tu acceso a crédito, empleo, seguros, prestaciones ni ningún otro asunto de esa naturaleza.",
         "Las decisiones que sí tomamos sobre tu cuenta —suspenderla por un uso prohibido, o registrar el rechazo de un pago— se adoptan con revisión humana, se te comunican con su fundamento y puedes pedir su reconsideración escribiendo a " +
           E.dpo +
           ". Conforme a la Ley 21.719 tienes derecho a oponerte a ser objeto de decisiones basadas únicamente en tratamiento automatizado que te afecten significativamente, y a solicitar la intervención de una persona.",
@@ -427,7 +432,7 @@ export const PRIVACIDAD: Documento = {
             rows: [
               [
                 "Fireworks AI, Inc.",
-                "Encargado. Ejecutar el modelo de lenguaje que redacta las respuestas de Luna",
+                "Encargado. Ejecutar el modelo de lenguaje que redacta las respuestas de Luna y Celeste y tu ficha de memoria",
                 "Texto de tus mensajes y de las respuestas (hasta los últimos 20), tus signos solar y lunar y tu ascendente. Sin nombre, correo, teléfono, identificador de chat ni datos de nacimiento",
               ],
               [
@@ -625,7 +630,7 @@ export const REEMBOLSOS: Documento = {
       t: "1. Derecho a retracto: 10 días",
       b: [
         "Como se trata de una contratación a distancia, tienes derecho a retractarte dentro de los 10 días siguientes a la contratación, conforme al artículo 3 bis de la Ley 19.496, sin expresar causa y sin costo para ti.",
-        "Silente es un servicio digital de consumo inmediato: el reembolso por retracto cubre las sumas que no correspondan a servicios ya prestados a la fecha en que ejerces el retracto. Si no alcanzaste a conversar con Luna, la devolución es íntegra.",
+        "Silente es un servicio digital de consumo inmediato: el reembolso por retracto cubre las sumas que no correspondan a servicios ya prestados a la fecha en que ejerces el retracto. Si no alcanzaste a conversar con Luna ni con Celeste, la devolución es íntegra.",
       ],
     },
     {

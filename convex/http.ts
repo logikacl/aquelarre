@@ -27,7 +27,7 @@ import { monitorHttp, saldoHttp } from "./monitor";
 const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 
 // Igual a la VERSION de lib/legal.tsx (se suben juntas). Subirla pide «Acepto» de nuevo.
-const CONSENT_VERSION = "2026-11-25";
+const CONSENT_VERSION = "2026-11-30";
 
 const WELCOME = `Hola. Te damos la bienvenida a Silente: un espacio privado para conversar sobre lo que traes hoy con nuestras guías digitales, Luna (astrología) y Celeste (tarot).
 
