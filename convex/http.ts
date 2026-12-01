@@ -89,7 +89,11 @@ type Convo = { oracle: string; elegir?: boolean; onboarding?: "birth" | "time"; 
 const faltaCarta = (c: Convo) => c.oracle === "luna" && (c.onboarding === "birth" || !c.astro);
 async function siguientePaso(ctx: ActionCtx, c: Convo, chatId: number, nombre: string) {
   if (c.elegir) return mostrarRecepcion(chatId, nombre);
-  if (faltaCarta(c)) return send(chatId, `Te dejo con Luna 🌙\n\n${askBirth(nombre)}`);
+  if (faltaCarta(c)) {
+    // Asegura la toma de datos sin depender de cómo se creó la conversación.
+    await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: "luna" });
+    return send(chatId, `Te dejo con Luna 🌙\n\n${askBirth(nombre)}`);
+  }
   await send(chatId, PASO_A_GUIA[c.oracle as Guia] ?? PASO_A_GUIA.luna);
   // La guía saluda con su voz, por el nombre (ya reducido a la primera palabra del perfil).
   if (await ctx.runMutation(internal.messages.tomarTurno, { chatId })) {
