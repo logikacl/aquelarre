@@ -29,7 +29,7 @@ export const recentMessages = internalQuery({
   },
 });
 
-async function ensure(ctx: any, chatId: number) {
+async function ensure(ctx: any, chatId: number, oracle?: string) {
   const existing = await ctx.db
     .query("conversations")
     .withIndex("by_chat", (q: any) => q.eq("chatId", chatId))
@@ -37,7 +37,8 @@ async function ensure(ctx: any, chatId: number) {
   if (existing) return existing;
   const id = await ctx.db.insert("conversations", {
     chatId,
-    oracle: DEFAULT_ORACLE,
+    oracle: oracle ?? DEFAULT_ORACLE,
+    elegir: !oracle, // sin guía en el enlace de entrada ⇒ pasa por la recepción
     consented: false,
     updatedAt: Date.now(),
   });
@@ -45,17 +46,42 @@ async function ensure(ctx: any, chatId: number) {
 }
 
 export const ensureConversation = internalMutation({
-  args: { chatId: v.number() },
-  handler: (ctx, { chatId }) => ensure(ctx, chatId),
+  args: { chatId: v.number(), oracle: v.optional(v.string()) },
+  handler: (ctx, { chatId, oracle }) => ensure(ctx, chatId, oracle),
 });
 
 export const recordConsent = internalMutation({
   args: { chatId: v.number(), version: v.string() },
   handler: async (ctx, { chatId, version }) => {
     const convo = await ensure(ctx, chatId);
-    // Tras consentir arranca el onboarding de la carta natal.
-    await ctx.db.patch(convo._id, { consented: true, onboarding: "birth", updatedAt: Date.now() });
+    // El onboarding de la carta ya no arranca acá: es solo para Luna (ver elegirGuia).
+    await ctx.db.patch(convo._id, { consented: true, consentVersion: version, updatedAt: Date.now() });
     await ctx.db.insert("consent", { chatId, version, at: Date.now() });
+  },
+});
+
+// Elige guía. Luna sin carta arranca el onboarding de nacimiento; Celeste no pide nada.
+export const elegirGuia = internalMutation({
+  args: { chatId: v.number(), guia: v.string() },
+  handler: async (ctx, { chatId, guia }) => {
+    const convo = await ensure(ctx, chatId);
+    await ctx.db.patch(convo._id, {
+      oracle: guia,
+      elegir: false,
+      tirada: undefined,
+      ...(guia === "luna" && !convo.astro ? { onboarding: "birth" as const } : {}),
+      updatedAt: Date.now(),
+    });
+    return ctx.db.get(convo._id);
+  },
+});
+
+// "menú": vuelve a la recepción hasta que elija.
+export const pedirEleccion = internalMutation({
+  args: { chatId: v.number() },
+  handler: async (ctx, { chatId }) => {
+    const convo = await ensure(ctx, chatId);
+    await ctx.db.patch(convo._id, { elegir: true, updatedAt: Date.now() });
   },
 });
 

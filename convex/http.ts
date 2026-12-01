@@ -4,7 +4,8 @@ import { v } from "convex/values";
 import { waChatId, validaFirmaMeta } from "./whatsapp";
 import { formatearTelefono } from "./telefono";
 import { internal } from "./_generated/api";
-import { send, pedirConsentimiento, ofrecerPromos } from "./send";
+import { send, pedirConsentimiento, ofrecerPromos, mostrarRecepcion } from "./send";
+import { entrada, PASO_A_GUIA, type Guia } from "./recepcion";
 import { parseFecha, parseHora, fmtHora, noSabeHora, isoFecha } from "./birth";
 import { natalChart } from "./astro";
 import { buscarCiudad } from "./cities";
@@ -25,20 +26,22 @@ import { monitorHttp, saldoHttp } from "./monitor";
 
 const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 
-// Igual a la VERSION de lib/legal.tsx: la versión de los documentos que se aceptan con «Acepto».
-const CONSENT_VERSION = "2026-11-22";
+// Igual a la VERSION de lib/legal.tsx (se suben juntas). Subirla pide «Acepto» de nuevo.
+const CONSENT_VERSION = "2026-11-25";
 
-const WELCOME = `Hola. Soy Luna, la guía digital de Silente: conversamos en privado sobre lo que traes hoy, mirándolo a través de la astrología simbólica.
+const WELCOME = `Hola. Te damos la bienvenida a Silente: un espacio privado para conversar sobre lo que traes hoy con nuestras guías digitales, Luna (astrología) y Celeste (tarot).
 
-Antes de empezar: nuestras conversaciones se guardan para darte continuidad, y se procesan con un modelo de IA (incluida transferencia a servidores en EE.UU.). Puedes pedir borrar todo tu historial cuando quieras.
+Antes de empezar: guardamos tus conversaciones y una breve ficha con lo que nos cuentas (tu nombre de pila y los temas que traes, nunca apellidos ni empresas) para no volver a preguntarte lo mismo. Todo se procesa con un modelo de IA (incluida transferencia a servidores en EE.UU.). Puedes pedir borrar todo cuando quieras.
 
 `;
 
-const NEED_CONSENT = `Para conversar necesito antes tu consentimiento. Te lo cuento de nuevo:`;
+const RECONSENT = `Actualizamos Silente: ahora también está Celeste, que lee el tarot, y recordamos lo esencial de lo que nos cuentas para darte continuidad. Para seguir necesitamos que aceptes de nuevo:`;
+
+const NEED_CONSENT = `Para conversar necesitamos antes tu consentimiento. Te lo contamos de nuevo:`;
 
 // Le dice desde qué número escribe: el caso más común de quien ya pagó y llega acá es que
 // registró otro número (o lo escribió mal) en su cuenta, y sin ese dato no lo descubre.
-const needSubscription = (chatId: number) => `Para conversar con Luna necesitas una suscripción activa en Silente.
+const needSubscription = (chatId: number) => `Para conversar en Silente necesitas una suscripción activa.
 
 Estás escribiendo desde ${formatearTelefono(chatId)}.
 
@@ -76,6 +79,14 @@ const noQuota = (limit: number) =>
 // el parseo de su formato, así que nada de acá abajo sabe de la API de Meta.
 type Incoming = { chatId: number; text: string; nombre: string };
 
+// Qué toca tras consentir o elegir guía: la recepción, la carta de Luna o el paso a la guía.
+type Convo = { oracle: string; elegir?: boolean; onboarding?: "birth" | "time"; astro?: unknown };
+async function siguientePaso(c: Convo, chatId: number, nombre: string) {
+  if (c.elegir) return mostrarRecepcion(chatId, nombre);
+  if (c.oracle === "luna" && (c.onboarding === "birth" || !c.astro)) return send(chatId, askBirth(nombre));
+  return send(chatId, PASO_A_GUIA[c.oracle as Guia] ?? PASO_A_GUIA.luna);
+}
+
 const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming) => {
   if (text.length > MAX_LEN) {
     await send(chatId, TOO_LONG);
@@ -88,8 +99,10 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   // comandos, y exigirlos era perder gente en el primer contacto. `/start <código>` se acepta
   // todavía por el enlace viejo con código (ver el ponytail de linkToken en schema.ts).
   const esStart = text === "/start" || text.startsWith("/start ") || text.startsWith("/start@");
+  const pedido = entrada(text); // ¿pidió una guía (botón o enlace /wa?con=) o el menú?
   if (esStart || !convo) {
-    await ctx.runMutation(internal.messages.ensureConversation, { chatId });
+    const guia = pedido && "guia" in pedido ? pedido.guia : undefined;
+    await ctx.runMutation(internal.messages.ensureConversation, { chatId, oracle: guia });
     const token = parseStartToken(text);
     if (token) {
       // Deep-link desde la web tras pagar: amarra este chatId a la suscripción.
@@ -131,18 +144,37 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   // explícito de Ley 21.719 y no se aceptan por más que sea tentador facilitarlo.
   if (esConsentimiento(text)) {
     await ctx.runMutation(internal.messages.recordConsent, { chatId, version: CONSENT_VERSION });
-    await send(chatId, askBirth(nombre));
+    const c = await ctx.runQuery(internal.messages.getConversation, { chatId });
+    await siguientePaso(c!, chatId, nombre);
     return ok();
   }
 
-  // Puerta de consentimiento (Ley 21.719): nada llega al oráculo sin consentimiento previo.
-  if (!convo.consented) {
-    await pedirConsentimiento(chatId, `${NEED_CONSENT}\n\n${WELCOME}`);
+  // Puerta de consentimiento (Ley 21.719): nada llega a una guía sin consentimiento previo a
+  // la versión vigente de los documentos.
+  if (!convo.consented || convo.consentVersion !== CONSENT_VERSION) {
+    const aviso = convo.consented ? RECONSENT : NEED_CONSENT;
+    await pedirConsentimiento(chatId, `${aviso}\n\n${WELCOME}`);
+    return ok();
+  }
+
+  // Recepción: "menú", o elegir guía (botón o saludo del enlace /wa?con=).
+  if (pedido && "menu" in pedido) {
+    await ctx.runMutation(internal.messages.pedirEleccion, { chatId });
+    await mostrarRecepcion(chatId, nombre);
+    return ok();
+  }
+  if (pedido && "guia" in pedido && (convo.elegir || pedido.guia !== convo.oracle)) {
+    const c = await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: pedido.guia });
+    await siguientePaso(c!, chatId, nombre);
+    return ok();
+  }
+  if (convo.elegir) {
+    await mostrarRecepcion(chatId, nombre);
     return ok();
   }
 
   // Onboarding paso 1: ciudad + fecha, acumulando entre mensajes y en cualquier orden.
-  if (convo.onboarding === "birth") {
+  if (convo.oracle === "luna" && convo.onboarding === "birth") {
     const fecha = parseFecha(text);
     const ciudad = buscarCiudad(text); // ciudad conocida en el texto (o null)
     const place = ciudad?.name ?? convo.birthPlace; // no pierde la ciudad previa
@@ -160,7 +192,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   }
 
   // Onboarding paso 2: hora (o "no sé") → confeccionar carta.
-  if (convo.onboarding === "time") {
+  if (convo.oracle === "luna" && convo.onboarding === "time") {
     const hora = parseHora(text);
     if (!hora && !noSabeHora(text)) {
       await send(chatId, '¿Me das la hora como 14:30, o escribe "no sé"?');

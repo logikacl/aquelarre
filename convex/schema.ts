@@ -29,6 +29,12 @@ export default defineSchema({
     // Tirada de tarot vigente con Celeste (texto de describirTirada). Se borra con /nueva y al
     // cambiar de guía; las preguntas de seguimiento la leen.
     tirada: v.optional(v.string()),
+    // true = debe pasar por la recepción antes de hablar con una guía. Ausente en las
+    // conversaciones previas al 2026-11-30, que siguen con Luna.
+    elegir: v.optional(v.boolean()),
+    // Versión de los documentos que aceptó con «Acepto» (CONSENT_VERSION de http.ts). Si no
+    // calza con la vigente, se le pide aceptar de nuevo. Ausente = aceptó una versión previa.
+    consentVersion: v.optional(v.string()),
     updatedAt: v.number(),
   }).index("by_chat", ["chatId"]),
 
