@@ -7,4 +7,7 @@ assert.strictEqual(limpiarRespuesta("<think>razono</think>Respuesta"), "Respuest
 assert.strictEqual(limpiarRespuesta("<THINK>a\nb</THINK>\n\nok"), "ok");
 assert.strictEqual(limpiarRespuesta(""), "");
 
+// Restos de plantilla que el modelo a veces filtra.
+assert.strictEqual(limpiarRespuesta("<budget:token_budget>200000</budget:token_budget>\n[Request interrupted by user]\nHola"), "Hola");
+
 console.log("llm.check.ts OK");

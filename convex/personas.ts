@@ -56,6 +56,11 @@ export function buildSystemPrompt(
   return prompt;
 }
 
+// Celeste: solo tarot. Sin carta natal ni cielo (no es Luna). La tirada vigente va al final.
+export function buildCelestePrompt(system: string, tirada?: string): string {
+  return tirada ? `${system}\n\n${tirada}` : system;
+}
+
 // Celeste, tarotista. Solo tarot: no recibe carta natal ni cielo (no es Luna).
 // Las cartas las saca convex/tarot.ts y llegan al final del prompt; ella no las elige.
 // Se carga en la tabla `oracles` con slug "celeste" (editable en /admin/oraculos).

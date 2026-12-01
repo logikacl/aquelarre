@@ -1,7 +1,7 @@
 // Mazo completo y tirada sin repetidas. Correr: npx tsx tarot.check.ts
 import assert from "node:assert";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { MAZO, tirar, describirTirada, pedidoDeTirada } from "./convex/tarot.ts";
+import { MAZO, tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas } from "./convex/tarot.ts";
 import { layout, componer } from "./convex/tarotImagen.ts";
 
 assert.strictEqual(MAZO.length, 78);
@@ -55,5 +55,22 @@ assert.deepStrictEqual(pedidoDeTirada("Perfecto, las saco. [TIRAR 3: ¿Qué fren
   { antes: "Perfecto, las saco.", n: 3, pregunta: "¿Qué frena el cierre de mi negocio?" });
 assert.deepStrictEqual(pedidoDeTirada("[tirar 1]"), { antes: "", n: 1, pregunta: "" });
 assert.strictEqual(pedidoDeTirada("[TIRAR 5: algo]"), null);
+
+// Leyenda del mensaje de imagen: posición, nombre en español y orientación.
+assert.strictEqual(leyenda(tirar(3, () => 0)), "Lo que fue: El Loco\nLo que es: El Mago\nLo que puede venir: La Sacerdotisa");
+assert.strictEqual(leyenda([{ carta: MAZO[0], invertida: true }]), "Mensaje: El Loco (invertida)");
+
+// Cartas nombradas que no están sobre la mesa (Celeste leyendo sin tirada real).
+const inventada = "*La Torre, invertida* — algo se cae. *El Ocho de Espadas* — atrapada. *La Estrella* — calma.";
+assert.deepStrictEqual(cartasInventadas(inventada, undefined), ["La Torre", "La Estrella", "Ocho de Espadas"]);
+// Una sola mayor suelta puede ser lenguaje común ("el sol de la tarde"): no basta.
+assert.deepStrictEqual(cartasInventadas("Que el sol te acompañe y la luna te guíe.", undefined), []);
+// Una menor sola sí: no se nombra por casualidad.
+assert.deepStrictEqual(cartasInventadas("El Tres de Copas habla de amistad.", undefined), ["Tres de Copas"]);
+// Las de la tirada vigente no cuentan como inventadas.
+const mesa = describirTirada([{ carta: MAZO.find((c) => c.id === "m16")!, invertida: true },
+  { carta: MAZO.find((c) => c.id === "espadas-08")!, invertida: false }]);
+assert.deepStrictEqual(cartasInventadas(inventada, mesa), []);
+assert.deepStrictEqual(cartasInventadas("Conversemos un poco más antes de sacar cartas.", undefined), []);
 
 console.log("tarot.check.ts OK");

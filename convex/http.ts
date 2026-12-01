@@ -228,7 +228,10 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   }
 
   await ctx.runMutation(internal.messages.addMessage, { chatId, oracle: convo.oracle, role: "user", content: text });
-  await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId }); // responde async, 200 inmediato
+  // Responde async (200 inmediato), de a una respuesta por conversación (convex/turno.ts).
+  if (await ctx.runMutation(internal.messages.tomarTurno, { chatId })) {
+    await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId });
+  }
   return ok();
 };
 

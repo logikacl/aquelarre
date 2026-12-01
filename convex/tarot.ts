@@ -48,3 +48,26 @@ export function pedidoDeTirada(texto: string): { antes: string; n: number; pregu
   if (!m) return null;
   return { antes: texto.slice(0, m.index).trim(), n: Number(m[1]), pregunta: m[2].trim() };
 }
+
+// Pie del mensaje con la imagen de la tirada: una línea por carta.
+export function leyenda(sacadas: Sacada[]): string {
+  const pos = POSICIONES[sacadas.length] ?? sacadas.map((_, i) => `Carta ${i + 1}`);
+  return sacadas.map(({ carta, invertida }, i) => `${pos[i]}: ${carta.nombre}${invertida ? " (invertida)" : ""}`).join("\n");
+}
+
+// Cartas que Celeste nombra y no están sobre la mesa: está leyendo una tirada que nadie sacó.
+// Una menor nombrada basta (no se dice "Ocho de Espadas" por casualidad); de las mayores hacen
+// falta dos, con mayúscula, porque "el sol" o "la luna" también son lenguaje común.
+// Devuelve las inventadas (vacío si no alcanza el umbral).
+const sinArticulo = (nombre: string) => nombre.replace(/^(El|La|Los) /, "");
+const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function cartasInventadas(texto: string, tirada: string | undefined): string[] {
+  const enMesa = (c: Carta) => tirada?.includes(c.nombre) ?? false;
+  const nombrada = (c: Carta) => c.arcano === "mayor"
+    ? new RegExp(`(^|[^\\p{L}])${escapar(sinArticulo(c.nombre))}(?![\\p{L}])`, "u").test(texto)
+    : texto.toLowerCase().includes(c.nombre.toLowerCase());
+  const inventadas = MAZO.filter((c) => nombrada(c) && !enMesa(c));
+  const menores = inventadas.filter((c) => c.arcano === "menor").length;
+  const mayores = inventadas.length - menores;
+  return menores >= 1 || mayores >= 2 ? inventadas.map((c) => c.nombre) : [];
+}

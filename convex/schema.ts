@@ -35,6 +35,8 @@ export default defineSchema({
     // Versión de los documentos que aceptó con «Acepto» (CONSENT_VERSION de http.ts). Si no
     // calza con la vigente, se le pide aceptar de nuevo. Ausente = aceptó una versión previa.
     consentVersion: v.optional(v.string()),
+    // Desde cuándo hay una respuesta en curso (convex/turno.ts). Ausente = nadie respondiendo.
+    respondiendoDesde: v.optional(v.number()),
     updatedAt: v.number(),
   }).index("by_chat", ["chatId"]),
 
@@ -46,6 +48,9 @@ export default defineSchema({
     // al 2026-11-30: messages:migrarMensajesLuna las marca como "luna". Tras correrla en ambos
     // deployments se puede volver obligatorio.
     oracle: v.optional(v.string()),
+    // Respuestas: _creationTime del mensaje de la persona que respondieron (convex/turno.ts,
+    // ordenarTurnos). Ausente en las filas previas y en los mensajes de la persona.
+    tras: v.optional(v.number()),
   })
     .index("by_chat", ["chatId"])
     .index("by_chat_oracle", ["chatId", "oracle"]),

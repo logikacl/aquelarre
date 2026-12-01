@@ -1,8 +1,17 @@
 // Único punto de salida hacia el consultante.
-import { sendWhatsApp, sendWhatsAppButtons, waNumber } from "./whatsapp";
+import { sendWhatsApp, sendWhatsAppButtons, waNumber, trozos } from "./whatsapp";
 import { BOTONES_RECEPCION, TEXTO_RECEPCION } from "./recepcion";
 
 export const send = (chatId: number, text: string) => sendWhatsApp(waNumber(chatId), text);
+
+// Respuestas de las guías: un mensaje por párrafo (un bloque largo se lee mal en el teléfono),
+// en orden y con una pausa breve, para que se sienta como alguien escribiendo.
+export async function sendTrozos(chatId: number, text: string) {
+  for (const [i, t] of trozos(text).entries()) {
+    if (i) await new Promise((ok) => setTimeout(ok, 900));
+    await send(chatId, t);
+  }
+}
 
 // Pedir consentimiento va con botón: en WhatsApp nadie escribe comandos, y exigirlos era
 // perder gente en el primer contacto. El botón devuelve el id "acepto", que http.ts lee

@@ -50,6 +50,28 @@ async function waPost(payload: Record<string, unknown>) {
   }
 }
 
+// Imagen sin URL pública: se sube como media a Meta y se manda por su id. Así la imagen de la
+// tirada nunca queda guardada ni expuesta en una URL nuestra.
+export async function sendWhatsAppImage(to: string, jpg: Uint8Array<ArrayBuffer>, caption: string) {
+  if (process.env.SIMULAR_WA === "1") {
+    console.log(`[sim] ${JSON.stringify({ to, type: "image", bytes: jpg.length, caption })}`);
+    return;
+  }
+  const phoneId = process.env.WHATSAPP_PHONE_ID;
+  const form = new FormData();
+  form.append("messaging_product", "whatsapp");
+  form.append("type", "image/jpeg");
+  form.append("file", new Blob([jpg], { type: "image/jpeg" }), "tirada.jpg");
+  const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/media`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.TOKEN_ACCESS_WABA}` },
+    body: form,
+  });
+  if (!res.ok) throw new Error(`WhatsApp media ${res.status}: ${await res.text()}`);
+  const { id } = await res.json();
+  await waPost({ to, type: "image", image: { id, caption } });
+}
+
 export const sendWhatsApp = (to: string, text: string) =>
   waPost({ to, type: "text", text: { body: text } });
 

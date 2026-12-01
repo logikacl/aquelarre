@@ -1,7 +1,8 @@
 "use node";
 // Arma la imagen de una tirada: las cartas base, lado a lado y centradas, sobre la plantilla.
 // Todo sale del storage de Convex (tarotArchivos.ts); el resultado no se guarda.
-import { internalAction } from "./_generated/server";
+import { internalAction, type ActionCtx } from "./_generated/server";
+import { sendWhatsAppImage, waNumber } from "./whatsapp";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { Jimp, JimpMime } from "jimp";
@@ -42,18 +43,36 @@ export async function componer(
   return lienzo.getBuffer(JimpMime.jpeg, { quality: 85 });
 }
 
-// Devuelve la tirada como JPEG en base64 (para el chat local; WhatsApp la subirá como media).
+const cartaArg = v.array(v.object({ id: v.string(), invertida: v.boolean() }));
+
+async function componerDesdeStorage(ctx: ActionCtx, cartas: { id: string; invertida: boolean }[]) {
+  const claves = ["plantilla", ...cartas.map((c) => c.id)];
+  const archivos = await ctx.runQuery(internal.tarotArchivos.archivos, { claves });
+  const blobs = await Promise.all(archivos.map(async (a, i) => {
+    const b = a && (await ctx.storage.get(a));
+    if (!b && i > 0) throw new Error(`Falta la imagen de ${claves[i]}: correr scripts/tarot-subir.ts`);
+    return b ? b.arrayBuffer() : null;
+  }));
+  return componer(blobs[0], cartas.map((c, i) => ({ imagen: blobs[i + 1]!, invertida: c.invertida })));
+}
+
+// La tirada como JPEG en base64 (para el chat local, scripts/celeste-local.ts).
 export const componerTirada = internalAction({
-  args: { cartas: v.array(v.object({ id: v.string(), invertida: v.boolean() })) },
-  handler: async (ctx, { cartas }) => {
-    const claves = ["plantilla", ...cartas.map((c) => c.id)];
-    const archivos = await ctx.runQuery(internal.tarotArchivos.archivos, { claves });
-    const blobs = await Promise.all(archivos.map(async (a, i) => {
-      const b = a && (await ctx.storage.get(a));
-      if (!b && i > 0) throw new Error(`Falta la imagen de ${claves[i]}: correr scripts/tarot-subir.ts`);
-      return b ? b.arrayBuffer() : null;
-    }));
-    const jpg = await componer(blobs[0], cartas.map((c, i) => ({ imagen: blobs[i + 1]!, invertida: c.invertida })));
-    return jpg.toString("base64");
+  args: { cartas: cartaArg },
+  handler: async (ctx, { cartas }) => (await componerDesdeStorage(ctx, cartas)).toString("base64"),
+});
+
+// La imagen de la tirada a WhatsApp. En simulación se guarda en el storage y se loguea su URL
+// para verla (solo en pruebas; en producción nunca se guarda).
+export const enviarTirada = internalAction({
+  args: { chatId: v.number(), cartas: cartaArg, caption: v.string() },
+  handler: async (ctx, { chatId, cartas, caption }) => {
+    const jpg = await componerDesdeStorage(ctx, cartas);
+    if (process.env.SIMULAR_WA === "1") {
+      const id = await ctx.storage.store(new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }));
+      console.log(`[sim] imagen ${caption.replace(/\n/g, " | ")} → ${await ctx.storage.getUrl(id)}`);
+      return;
+    }
+    await sendWhatsAppImage(waNumber(chatId), new Uint8Array(jpg), caption);
   },
 });

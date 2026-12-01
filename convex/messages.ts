@@ -1,6 +1,7 @@
 import { internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { DEFAULT_ORACLE } from "./personas";
+import { turnoLibre, ordenarTurnos } from "./turno";
 import { chileDay, usedToday } from "./quota";
 import { planDeSuscripcion } from "./plans";
 import { subscriptionAllows } from "./subscription";
@@ -25,7 +26,7 @@ export const recentMessages = internalQuery({
       .withIndex("by_chat_oracle", (q) => q.eq("chatId", chatId).eq("oracle", oracle))
       .order("desc")
       .take(HISTORY_LIMIT);
-    return rows.reverse(); // a orden cronológico
+    return ordenarTurnos(rows.reverse()); // cronológico, cada respuesta tras su mensaje
   },
 });
 
@@ -73,6 +74,39 @@ export const elegirGuia = internalMutation({
       updatedAt: Date.now(),
     });
     return ctx.db.get(convo._id);
+  },
+});
+
+// Turno de respuesta (convex/turno.ts). true = este mensaje inicia una respuesta; false = ya
+// hay una en curso y lo tomará al terminar.
+export const tomarTurno = internalMutation({
+  args: { chatId: v.number() },
+  handler: async (ctx, { chatId }) => {
+    const convo = await ensure(ctx, chatId);
+    if (!turnoLibre(convo.respondiendoDesde)) return false;
+    await ctx.db.patch(convo._id, { respondiendoDesde: Date.now() });
+    return true;
+  },
+});
+
+// Al terminar una respuesta: si llegaron mensajes de la persona después del último que se
+// respondió (`desde`), conserva el turno y devuelve true para responderlos; si no, lo suelta.
+export const soltarTurno = internalMutation({
+  args: { chatId: v.number(), desde: v.number() },
+  handler: async (ctx, { chatId, desde }) => {
+    const convo = await ensure(ctx, chatId);
+    const nuevos = await ctx.db.query("messages").withIndex("by_chat", (q) => q.eq("chatId", chatId))
+      .filter((q) => q.and(q.gt(q.field("_creationTime"), desde), q.eq(q.field("role"), "user"))).first();
+    await ctx.db.patch(convo._id, { respondiendoDesde: nuevos ? Date.now() : undefined });
+    return nuevos !== null;
+  },
+});
+
+export const guardarTirada = internalMutation({
+  args: { chatId: v.number(), tirada: v.string() },
+  handler: async (ctx, { chatId, tirada }) => {
+    const convo = await ensure(ctx, chatId);
+    await ctx.db.patch(convo._id, { tirada, updatedAt: Date.now() });
   },
 });
 
@@ -156,10 +190,11 @@ export const addMessage = internalMutation({
     oracle: v.string(),
     role: v.union(v.literal("user"), v.literal("assistant")),
     content: v.string(),
+    tras: v.optional(v.number()),
   },
-  handler: async (ctx, { chatId, oracle, role, content }) => {
+  handler: async (ctx, { chatId, oracle, role, content, tras }) => {
     const convo = await ensure(ctx, chatId);
-    await ctx.db.insert("messages", { chatId, oracle, role, content });
+    await ctx.db.insert("messages", { chatId, oracle, role, content, ...(tras !== undefined ? { tras } : {}) });
     await ctx.db.patch(convo._id, { updatedAt: Date.now() });
   },
 });

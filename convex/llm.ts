@@ -23,8 +23,13 @@ export class ErrorLLM extends Error {
   }
 }
 
-// Descarta cualquier bloque <think> por si se filtra.
-export const limpiarRespuesta = (s: string) => s.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+// Descarta lo que no es respuesta y a veces se filtra: bloques <think>, etiquetas <budget...>
+// y la línea "[Request interrupted by user]".
+export const limpiarRespuesta = (s: string) =>
+  s.replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<budget[^>]*>[\s\S]*?<\/budget[^>]*>/gi, "")
+    .replace(/^\[Request interrupted[^\]]*\]\s*$/gim, "")
+    .trim();
 
 // Devuelve el texto de la respuesta. Si viene vacía (el razonamiento agotó el tope), reintenta
 // una vez; si sigue vacía devuelve "…" para no dejar a la persona sin nada.
