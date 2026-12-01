@@ -52,7 +52,7 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
   let reply: string;
   if (slug === "celeste") {
     const base = oracle?.system ?? CELESTE_SYSTEM;
-    reply = await llamar(buildCelestePrompt(base, convo?.tirada), 2500);
+    reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
     // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
     const inventadas = cartasInventadas(reply, convo?.tirada);
     if (inventadas.length) console.log(`[celeste] leyó cartas sin tirada (${inventadas.join(", ")}): se saca una real`);
@@ -83,7 +83,7 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
         await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: "tarot imagen", texto: String(e) });
         await send(chatId, leyenda(sacadas));
       }
-      reply = (await llamar(buildCelestePrompt(base, tirada), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
+      reply = (await llamar(buildCelestePrompt(base, tirada, convo?.ficha), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
     }
   } else {
     const cielo = cieloDeHoy();
@@ -101,6 +101,7 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
       bloqueCielo(cielo),
       bloqueCasas(convo?.astro?.asc, cielo),
       pasajes,
+      convo?.ficha,
     );
     reply = await llamar(system, 800);
   }
@@ -115,5 +116,8 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
     await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: "whatsapp envío", texto: String(e) });
     throw e;
   }
+  // Cada 12 mensajes sin resumir, la ficha se pone al día (en segundo plano).
+  const pendientes = await ctx.runQuery(internal.messages.mensajesDesde, { chatId, desde: convo?.fichaHasta ?? 0 });
+  if (pendientes.length >= 12) await ctx.scheduler.runAfter(0, internal.ficha.actualizar, { chatId });
   return ultimoMsg?._creationTime ?? Date.now();
 }

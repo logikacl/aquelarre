@@ -102,6 +102,22 @@ export const soltarTurno = internalMutation({
   },
 });
 
+// Mensajes de todas las guías posteriores a `desde` (lo que la ficha aún no resume).
+export const mensajesDesde = internalQuery({
+  args: { chatId: v.number(), desde: v.number() },
+  handler: async (ctx, { chatId, desde }) =>
+    ordenarTurnos(await ctx.db.query("messages").withIndex("by_chat", (q) => q.eq("chatId", chatId))
+      .filter((q) => q.gt(q.field("_creationTime"), desde)).take(200)),
+});
+
+export const guardarFicha = internalMutation({
+  args: { chatId: v.number(), ficha: v.string(), hasta: v.number() },
+  handler: async (ctx, { chatId, ficha, hasta }) => {
+    const convo = await ensure(ctx, chatId);
+    await ctx.db.patch(convo._id, { ficha, fichaHasta: hasta });
+  },
+});
+
 export const guardarTirada = internalMutation({
   args: { chatId: v.number(), tirada: v.string() },
   handler: async (ctx, { chatId, tirada }) => {

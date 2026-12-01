@@ -1,3 +1,5 @@
+import { bloqueFicha } from "./fichaRules";
+
 // Slug del oráculo por defecto (lo que guarda conversations.oracle al crear la conversación).
 export const DEFAULT_ORACLE = "luna";
 
@@ -33,6 +35,7 @@ export function buildSystemPrompt(
   cielo?: string,
   casas?: string,
   pasajes?: string,
+  ficha?: string,
 ): string {
   let prompt = system;
   const astro = natal?.astro;
@@ -50,6 +53,8 @@ export function buildSystemPrompt(
         ? " Su fecha, lugar y hora de nacimiento ya están registrados: nunca se los pidas. Su ciudad no permitió calcular el ascendente ni las casas; lee con lo que tienes."
         : " Su fecha y lugar de nacimiento ya están registrados: nunca se los pidas. No sabe su hora de nacimiento, así que no hay ascendente ni casas; lee con lo que tienes y no le pidas la hora.";
   }
+  const f = bloqueFicha(ficha);
+  if (f) prompt += `\n\n${f}`;
   if (casas) prompt += `\n\n${casas}`;
   if (cielo) prompt += `\n\n${cielo}`;
   if (pasajes) prompt += `\n\n${pasajes}`;
@@ -57,8 +62,8 @@ export function buildSystemPrompt(
 }
 
 // Celeste: solo tarot. Sin carta natal ni cielo (no es Luna). La tirada vigente va al final.
-export function buildCelestePrompt(system: string, tirada?: string): string {
-  return tirada ? `${system}\n\n${tirada}` : system;
+export function buildCelestePrompt(system: string, tirada?: string, ficha?: string): string {
+  return [system, bloqueFicha(ficha), tirada].filter(Boolean).join("\n\n");
 }
 
 // Celeste, tarotista. Solo tarot: no recibe carta natal ni cielo (no es Luna).

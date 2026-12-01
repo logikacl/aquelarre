@@ -36,4 +36,10 @@ assert.match(CELESTE_SYSTEM, /nunca inventes ni nombres cartas/);
 assert.strictEqual(buildCelestePrompt("C", undefined), "C");
 assert.strictEqual(buildCelestePrompt("C", "Tirada X"), "C\n\nTirada X");
 
+// Ficha: va en ambos prompts; en Celeste, antes de la tirada.
+assert.match(buildSystemPrompt("BASE", undefined, undefined, undefined, undefined, "- Se llama Ana."), /Se llama Ana/);
+assert.strictEqual(buildSystemPrompt("BASE", undefined, undefined, undefined, undefined, undefined), "BASE");
+const pc = buildCelestePrompt("C", "Tirada X", "- Se llama Ana.");
+assert.ok(pc.indexOf("Se llama Ana") < pc.indexOf("Tirada X"));
+
 console.log("personas.check.ts OK");

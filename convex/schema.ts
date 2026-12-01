@@ -39,6 +39,11 @@ export default defineSchema({
     respondiendoDesde: v.optional(v.number()),
     // Cuota de hoy por guía (convex/quota.ts). Reemplaza quotaDay/quotaCount, que quedan sin
     // uso: el contador se reinicia cada día, así que no hace falta migrarlos.
+    // Ficha de memoria compartida entre guías (convex/ficha.ts). Sin apellidos, empresas ni
+    // identificadores. `fichaHasta` = _creationTime del último mensaje ya resumido. La
+    // supresión (deleteByChat) la borra junto con la conversación.
+    ficha: v.optional(v.string()),
+    fichaHasta: v.optional(v.number()),
     cuota: v.optional(v.object({ day: v.string(), luna: v.number(), celeste: v.number(), tiradas: v.number() })),
     updatedAt: v.number(),
   }).index("by_chat", ["chatId"]),

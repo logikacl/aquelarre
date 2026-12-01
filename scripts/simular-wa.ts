@@ -28,7 +28,7 @@ process.on("exit", cerrarLogs);
 let ultimoLog = Date.now();
 // Con tubería (pruebas guionadas) se espera a que el bot calle antes de la línea siguiente;
 // si no, las respuestas en segundo plano llegan después del próximo mensaje.
-const esperarSilencio = async (ms = 20_000, max = 180_000) => {
+const esperarSilencio = async (ms = 45_000, max = 240_000) => {
   const t0 = Date.now();
   await new Promise((ok) => setTimeout(ok, 1500));
   while (Date.now() - ultimoLog < ms && Date.now() - t0 < max) await new Promise((ok) => setTimeout(ok, 500));

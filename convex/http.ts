@@ -160,11 +160,13 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
 
   // Recepción: "menú", o elegir guía (botón o saludo del enlace /wa?con=).
   if (pedido && "menu" in pedido) {
+    await ctx.scheduler.runAfter(0, internal.ficha.actualizar, { chatId });
     await ctx.runMutation(internal.messages.pedirEleccion, { chatId });
     await mostrarRecepcion(chatId, nombre);
     return ok();
   }
   if (pedido && "guia" in pedido && (convo.elegir || pedido.guia !== convo.oracle)) {
+    await ctx.scheduler.runAfter(0, internal.ficha.actualizar, { chatId });
     const c = await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: pedido.guia });
     await siguientePaso(c!, chatId, nombre);
     return ok();
@@ -216,6 +218,8 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   }
 
   if (text === "/nueva") {
+    // La ficha lee los mensajes antes de que se borren.
+    await ctx.runAction(internal.ficha.actualizar, { chatId });
     await ctx.runMutation(internal.messages.resetSession, { chatId, oracle: convo.oracle });
     await send(chatId, "Empecemos una lectura nueva. ¿Qué quieres mirar?");
     return ok();
