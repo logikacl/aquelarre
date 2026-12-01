@@ -1,0 +1,46 @@
+// Única puerta al LLM. Detrás de esta interfaz para poder cambiar de proveedor (p. ej. Ollama
+// self-hosted, que elimina la transferencia internacional: ver CLAUDE.md) sin tocar a las guías.
+//
+// Modelo vía env FIREWORKS_MODEL; este default es el respaldo.
+// Historia: gpt-oss-120b se usó hasta que Fireworks lo deprecó (2026-11-07) y le quitó el
+// serverless: desde entonces responde 404 "Model not found ... not deployed" y Luna quedaba
+// "en silencio". El 2026-11-25 se pasó a deepseek-v4p1-flash tras probar 5 candidatos con el
+// prompt real (3,4 s, español neutro, usa la carta). Con reasoning_effort "low" el razonamiento
+// va a `reasoning_content` y `content` queda limpio; igual el razonamiento gasta max_tokens, por
+// eso las lecturas de tarot piden 2500 (con 800/1500 llegaban vacías o cortadas).
+// Antes de cambiar de modelo: GET /v1/accounts/fireworks/models/<id> debe decir
+// supportsServerless: true y sin deprecationDate.
+const DEFAULT_MODEL = "accounts/fireworks/models/deepseek-v4p1-flash";
+const FIREWORKS_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
+
+export type MensajeLLM = { role: "system" | "user" | "assistant"; content: string };
+
+// Un 404 casi siempre es el modelo deprecado o sin serverless, no la clave. 402/412 = sin
+// créditos; 429 = límite de tasa.
+export class ErrorLLM extends Error {
+  constructor(public status: number, mensaje: string) {
+    super(mensaje);
+  }
+}
+
+// Descarta cualquier bloque <think> por si se filtra.
+export const limpiarRespuesta = (s: string) => s.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+
+// Devuelve el texto de la respuesta. Si viene vacía (el razonamiento agotó el tope), reintenta
+// una vez; si sigue vacía devuelve "…" para no dejar a la persona sin nada.
+export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Promise<string> {
+  const model = process.env.FIREWORKS_MODEL ?? DEFAULT_MODEL;
+  for (let intento = 1; intento <= 2; intento++) {
+    const res = await fetch(FIREWORKS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.FIREWORKS_API}` },
+      body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: 0.8, reasoning_effort: "low" }),
+    });
+    if (!res.ok) throw new ErrorLLM(res.status, `Fireworks ${res.status} (modelo ${model}): ${await res.text()}`);
+    const data = await res.json();
+    const texto = limpiarRespuesta(data.choices?.[0]?.message?.content ?? "");
+    if (texto) return texto;
+    console.log(`[llm] respuesta vacía (finish_reason=${data.choices?.[0]?.finish_reason}), intento ${intento}`);
+  }
+  return "…";
+}

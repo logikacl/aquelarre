@@ -6,18 +6,7 @@ import { bloqueCielo, bloqueCasas } from "./cielo";
 import { send } from "./send";
 import { cieloDeHoy } from "./astro";
 import { buscarPasajes, bloquePasajes } from "./pasajes";
-
-// Modelo vía env FIREWORKS_MODEL; este default es el respaldo.
-// Historia: gpt-oss-120b se usó hasta que Fireworks lo deprecó (2026-11-07) y le quitó el
-// serverless: desde entonces responde 404 "Model not found ... not deployed" y Luna quedaba
-// "en silencio". El 2026-11-25 se pasó a deepseek-v4p1-flash tras probar 5 candidatos con el
-// prompt real (3,4 s, español neutro, usa la carta). Con reasoning_effort "low" todos los
-// candidatos (deepseek, glm, kimi, qwen) separan el razonamiento en `reasoning_content` y
-// dejan `content` limpio; sin ese parámetro, kimi y glm agotan max_tokens razonando.
-// Antes de cambiar de modelo: GET /v1/accounts/fireworks/models/<id> debe decir
-// supportsServerless: true y sin deprecationDate.
-const DEFAULT_MODEL = "accounts/fireworks/models/deepseek-v4p1-flash";
-const FIREWORKS_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
+import { llamarModelo, ErrorLLM } from "./llm";
 
 export const respond = internalAction({
   args: { chatId: v.number() },
@@ -44,41 +33,18 @@ export const respond = internalAction({
       bloqueCasas(convo?.astro?.asc, cielo),
       pasajes,
     );
-    const body = {
-      model: process.env.FIREWORKS_MODEL ?? DEFAULT_MODEL,
-      messages: [
-        { role: "system", content: system },
-        ...history.map((m) => ({ role: m.role, content: m.content })),
-      ],
-      max_tokens: 800,
-      temperature: 0.8,
-      reasoning_effort: "low", // evita que el razonamiento desborde y ensucie la respuesta
-    };
-
-    const res = await fetch(FIREWORKS_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.FIREWORKS_API}`,
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      // Un 404 acá casi siempre es el modelo deprecado o sin serverless, no la clave (ver arriba).
-      // 402/412 = sin créditos; 429 = límite de tasa.
-      const detalle = `Fireworks ${res.status} (modelo ${body.model}): ${await res.text()}`;
-      await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: `fireworks ${res.status}`, texto: detalle });
+    let reply: string;
+    try {
+      reply = await llamarModelo(
+        [{ role: "system", content: system }, ...history.map((m) => ({ role: m.role, content: m.content }))],
+        800,
+      );
+    } catch (e) {
+      const key = e instanceof ErrorLLM ? `fireworks ${e.status}` : "fireworks red";
+      await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key, texto: String(e instanceof Error ? e.message : e) });
       await send(chatId, "El oráculo está en silencio por ahora. Intenta de nuevo en un momento.");
-      throw new Error(detalle);
+      throw e;
     }
-
-    const data = await res.json();
-    // Lee content (la respuesta); descarta cualquier bloque <think> por si se filtra.
-    const reply =
-      (data.choices?.[0]?.message?.content ?? "")
-        .replace(/<think>[\s\S]*?<\/think>/gi, "")
-        .trim() || "…";
     await ctx.runMutation(internal.messages.addMessage, {
       chatId,
       role: "assistant",

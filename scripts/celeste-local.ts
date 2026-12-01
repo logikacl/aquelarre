@@ -11,6 +11,7 @@ import { createInterface } from "node:readline";
 import { CELESTE_SYSTEM } from "../convex/personas";
 import { tirar, describirTirada, pedidoDeTirada } from "../convex/tarot";
 import { trozos } from "../convex/whatsapp";
+import { llamarModelo } from "../convex/llm";
 
 const env = (k: string) => process.env[k] || execSync(`npx convex env get ${k}`, { encoding: "utf8" }).trim();
 const KEY = env("FIREWORKS_API");
@@ -21,24 +22,11 @@ type Msg = { role: "user" | "assistant"; content: string };
 let historial: Msg[] = [];
 let tirada = "";
 
-async function responder(intento = 1): Promise<string> {
-  const system = tirada ? `${CELESTE_SYSTEM}\n\n${tirada}` : CELESTE_SYSTEM;
-  const res = await fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${KEY}` },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [{ role: "system", content: system }, ...historial.slice(-20)],
-      max_tokens: 2500, temperature: 0.8, reasoning_effort: "low", // con 800/1500 el razonamiento agotaba el tope
-    }),
-  });
-  if (!res.ok) throw new Error(`Fireworks ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  const texto = (data.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  if (!texto && intento < 2) return responder(intento + 1); // vacío: un reintento
-  if (!texto) throw new Error(`respuesta vacía (finish_reason=${data.choices?.[0]?.finish_reason})`);
-  return texto;
-}
+process.env.FIREWORKS_API = KEY;
+process.env.FIREWORKS_MODEL = MODEL;
+const responder = () =>
+  llamarModelo([{ role: "system", content: tirada ? `${CELESTE_SYSTEM}\n\n${tirada}` : CELESTE_SYSTEM },
+    ...historial.slice(-20)], 2500);
 
 // Pide a Convex la imagen de la tirada (cartas base sobre la plantilla) y la abre.
 function mostrar(sacadas: ReturnType<typeof tirar>) {
