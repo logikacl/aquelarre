@@ -42,4 +42,8 @@ assert.strictEqual(buildSystemPrompt("BASE", undefined, undefined, undefined, un
 const pc = buildCelestePrompt("C", "Tirada X", "- Se llama Ana.");
 assert.ok(pc.indexOf("Se llama Ana") < pc.indexOf("Tirada X"));
 
+// Celeste: positiva, y lo que no se puede leer en positivo va como advertencia.
+assert.match(CELESTE_SYSTEM, /cariz positivo/);
+assert.match(CELESTE_SYSTEM, /advertencia/);
+
 console.log("personas.check.ts OK");
