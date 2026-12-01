@@ -44,7 +44,7 @@ export default function ChatLink({
     return (
       <div className="space-y-4">
         <p className="text-on-surface-variant">
-          Registra el número de WhatsApp desde el que vas a conversar con Luna.
+          Registra el número de WhatsApp desde el que vas a conversar en Silente.
         </p>
         <FormNumero actual={null} volver={volver} />
       </div>
@@ -75,7 +75,7 @@ export default function ChatLink({
         </p>
       ) : (
         <p className="text-on-surface-variant">
-          Escríbele a Luna desde <strong className="text-on-surface">{formatearTelefono(phone!)}</strong>: tu
+          Escríbenos desde <strong className="text-on-surface">{formatearTelefono(phone!)}</strong>: tu
           suscripción se conecta sola con tu primer mensaje.
         </p>
       )}

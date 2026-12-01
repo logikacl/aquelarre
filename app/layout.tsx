@@ -9,7 +9,7 @@ const syne = Syne({ subsets: ["latin"], variable: "--font-syne", display: "swap"
 
 export const metadata: Metadata = {
   title: "Silente",
-  description: "Hay cosas que necesitas saber. Hay cosas que necesitas hablar. Conversa con Luna por WhatsApp.",
+  description: "Hay cosas que necesitas saber. Hay cosas que necesitas hablar. Conversa con Luna o Celeste por WhatsApp.",
 };
 
 export const viewport: Viewport = {

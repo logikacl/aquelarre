@@ -31,7 +31,7 @@ export const COPY_GROUPS: { page: string; label: string; items: CopyDef[] }[] = 
         key: "home.hero.intro",
         label: "Hero: bajada",
         kind: "long",
-        def: "Conversa con Luna por WhatsApp. Pregúntale por tu horóscopo y por lo que quieras saber sobre amor, dinero, trabajo y suerte.",
+        def: "Conversa por WhatsApp con Luna, que lee tu carta astral, o con Celeste, que te tira el tarot. Pregunta lo que quieras saber sobre amor, dinero, trabajo y suerte.",
       },
       { key: "home.hero.pregunta.1", label: "Hero: pregunta 1", kind: "text", def: "¿Qué siente realmente por mí?" },
       { key: "home.hero.pregunta.2", label: "Hero: pregunta 2", kind: "text", def: "¿Estoy tomando la decisión correcta?" },
@@ -56,7 +56,7 @@ export const COPY_GROUPS: { page: string; label: string; items: CopyDef[] }[] = 
         key: "home.quees.parrafo2",
         label: "Qué es: párrafo 2",
         kind: "long",
-        def: "Luna es la guía digital de Silente. Conversa con ella por WhatsApp, en privado y a tu ritmo. Haz una pregunta, profundiza en su respuesta y abre nuevos temas cuando quieras.",
+        def: "Luna y Celeste son las guías digitales de Silente. Conversa con ellas por WhatsApp, en privado y a tu ritmo: Luna con tu carta astral, Celeste con el tarot.",
       },
       { key: "home.quees.video.eyebrow", label: "Qué es: antetítulo del video", kind: "text", def: "Una conversación por WhatsApp" },
       {
@@ -68,13 +68,17 @@ export const COPY_GROUPS: { page: string; label: string; items: CopyDef[] }[] = 
       { key: "home.quees.video.titulo", label: "Qué es: título del espacio reservado", kind: "text", def: "Demo de conversación por WhatsApp" },
       { key: "home.quees.video.sub", label: "Qué es: subtítulo del espacio reservado", kind: "text", def: "Espacio reservado para el video" },
 
+      { key: "home.guias.eyebrow", label: "Guías: antetítulo", kind: "text", def: "Nuestras guías" },
+      { key: "home.guias.titulo", label: "Guías: título", kind: "text", def: "Elige con quién conversar." },
+      { key: "home.guias.cta", label: "Guías: botón (se antepone al nombre de la guía)", kind: "text", def: "Hablar con" },
+
       { key: "home.plan.eyebrow", label: "Plan: antetítulo", kind: "text", def: "Elige tu plan" },
       { key: "home.plan.titulo", label: "Plan: título", kind: "text", def: "Un espacio para conversar cuando lo necesitas." },
       {
         key: "home.plan.parrafo",
         label: "Plan: párrafo",
         kind: "long",
-        def: "Acceso a una experiencia de astrología conversada, en privado y desde WhatsApp.",
+        def: "Acceso a una experiencia de astrología y tarot conversados, en privado y desde WhatsApp.",
       },
       { key: "home.plan.cta", label: "Plan: botón", kind: "text", def: "Suscribirme" },
       { key: "home.plan.nota", label: "Plan: nota bajo el botón", kind: "text", def: "Cobro mensual recurrente mediante Reveniu." },

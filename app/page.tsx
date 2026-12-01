@@ -6,11 +6,16 @@ import WhatIs from "@/components/silente/WhatIs";
 import PlanCards, { type PublicPlan } from "@/components/silente/PlanCards";
 import Faq from "@/components/silente/Faq";
 import Testimonials from "@/components/silente/Testimonials";
+import Guias, { type PublicOracle } from "@/components/silente/Guias";
 
 // Home de Silente (diseño de Esteban). El texto sale del CMS (lib/copy.ts + overrides) y los
 // planes de la tabla `plans`.
 export default async function Home() {
-  const [plans, t] = await Promise.all([backendGet<PublicPlan[]>("/api/public/plans"), getCopy()]);
+  const [plans, { oracles }, t] = await Promise.all([
+    backendGet<PublicPlan[]>("/api/public/plans"),
+    backendGet<{ oracles: PublicOracle[] }>("/api/public/oracles"),
+    getCopy(),
+  ]);
   const n = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => t(`${prefix}.${i + 1}`));
 
   return (
@@ -37,6 +42,7 @@ export default async function Home() {
           videoSub: t("home.quees.video.sub"),
         }}
       />
+      <Guias oracles={oracles} copy={{ eyebrow: t("home.guias.eyebrow"), titulo: t("home.guias.titulo"), cta: t("home.guias.cta") }} />
       <PlanCards
         plans={plans}
         copy={{

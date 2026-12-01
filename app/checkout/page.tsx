@@ -54,7 +54,7 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
         <div className="mb-10 text-center">
           <p className="text-xs uppercase tracking-[.22em] text-[var(--silente-gold)]">{plan.name}</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-[-.03em] md:text-5xl">Finalizar suscripción</h1>
-          <p className="mt-3 text-sm text-[var(--silente-muted)] md:text-base">Estás a un paso de conversar con Luna.</p>
+          <p className="mt-3 text-sm text-[var(--silente-muted)] md:text-base">Estás a un paso de conversar con Luna y Celeste.</p>
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(19rem,.8fr)] lg:gap-8">
@@ -83,7 +83,7 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
                 <label className={labelClass} htmlFor="telefono">Tu WhatsApp</label>
                 <PhoneInput className={inputClass} />
                 <p className="text-xs leading-5 text-[var(--silente-muted)]">
-                  Es el número desde el que conversarás con Luna: tu suscripción se conecta cuando le escribes desde ahí.
+                  Es el número desde el que conversarás en Silente: tu suscripción se conecta cuando le escribes desde ahí.
                 </p>
               </div>
               <PasswordFields inputClass={inputClass} labelClass={labelClass} />
