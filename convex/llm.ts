@@ -36,6 +36,7 @@ export const limpiarRespuesta = (s: string) =>
 export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Promise<string> {
   const model = process.env.FIREWORKS_MODEL ?? DEFAULT_MODEL;
   for (let intento = 1; intento <= 2; intento++) {
+    const t0 = Date.now();
     const res = await fetch(FIREWORKS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.FIREWORKS_API}` },
@@ -43,6 +44,9 @@ export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Pro
     });
     if (!res.ok) throw new ErrorLLM(res.status, `Fireworks ${res.status} (modelo ${model}): ${await res.text()}`);
     const data = await res.json();
+    // Diagnóstico de latencia y costo, sin contenido.
+    const u = data.usage ?? {};
+    console.log(`[llm] ${Date.now() - t0} ms · entrada ${u.prompt_tokens ?? "?"} · salida ${u.completion_tokens ?? "?"} tokens · ${data.choices?.[0]?.finish_reason}`);
     const texto = limpiarRespuesta(data.choices?.[0]?.message?.content ?? "");
     if (texto) return texto;
     console.log(`[llm] respuesta vacía (finish_reason=${data.choices?.[0]?.finish_reason}), intento ${intento}`);

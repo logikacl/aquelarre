@@ -106,6 +106,12 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
     reply = await llamar(system, 800);
   }
 
+  // Si mientras se generaba la persona cambió de guía, esta respuesta ya no corresponde.
+  const ahora = await ctx.runQuery(internal.messages.getConversation, { chatId });
+  if (ahora?.oracle !== slug || ahora?.elegir) {
+    console.log(`[respond] descartada: cambió de guía (${slug} → ${ahora?.elegir ? "recepción" : ahora?.oracle})`);
+    return ultimoMsg?._creationTime ?? Date.now();
+  }
   await ctx.runMutation(internal.messages.addMessage, {
     chatId, oracle: slug, role: "assistant", content: reply, tras: ultimoMsg?._creationTime,
   });
