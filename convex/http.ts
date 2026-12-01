@@ -182,7 +182,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
   }
 
   if (text === "/nueva") {
-    await ctx.runMutation(internal.messages.resetSession, { chatId });
+    await ctx.runMutation(internal.messages.resetSession, { chatId, oracle: convo.oracle });
     await send(chatId, "Empecemos una lectura nueva. ¿Qué quieres mirar?");
     return ok();
   }
@@ -194,7 +194,7 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre }: Incoming)
     return ok();
   }
 
-  await ctx.runMutation(internal.messages.addMessage, { chatId, role: "user", content: text });
+  await ctx.runMutation(internal.messages.addMessage, { chatId, oracle: convo.oracle, role: "user", content: text });
   await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId }); // responde async, 200 inmediato
   return ok();
 };

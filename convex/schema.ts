@@ -26,6 +26,9 @@ export default defineSchema({
     // cuenta sobre `messages` porque /nueva borra el historial y reiniciaría la cuota.
     quotaDay: v.optional(v.string()),
     quotaCount: v.optional(v.number()),
+    // Tirada de tarot vigente con Celeste (texto de describirTirada). Se borra con /nueva y al
+    // cambiar de guía; las preguntas de seguimiento la leen.
+    tirada: v.optional(v.string()),
     updatedAt: v.number(),
   }).index("by_chat", ["chatId"]),
 
@@ -33,7 +36,13 @@ export default defineSchema({
     chatId: v.number(),
     role: v.union(v.literal("user"), v.literal("assistant")),
     content: v.string(),
-  }).index("by_chat", ["chatId"]),
+    // Guía con la que fue el mensaje ("luna" | "celeste"). Opcional solo por las filas previas
+    // al 2026-11-30: messages:migrarMensajesLuna las marca como "luna". Tras correrla en ambos
+    // deployments se puede volver obligatorio.
+    oracle: v.optional(v.string()),
+  })
+    .index("by_chat", ["chatId"])
+    .index("by_chat_oracle", ["chatId", "oracle"]),
 
   // Registro de consentimiento explícito (Ley 21.719): fecha + versión.
   consent: defineTable({

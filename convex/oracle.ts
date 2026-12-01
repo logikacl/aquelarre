@@ -12,9 +12,9 @@ export const respond = internalAction({
   args: { chatId: v.number() },
   handler: async (ctx, { chatId }) => {
     const convo = await ctx.runQuery(internal.messages.getConversation, { chatId });
-    const history = await ctx.runQuery(internal.messages.recentMessages, { chatId });
-
     const slug = convo?.oracle ?? DEFAULT_ORACLE;
+    const history = await ctx.runQuery(internal.messages.recentMessages, { chatId, oracle: slug });
+
     const oracle = await ctx.runQuery(internal.oracles.getBySlug, { slug });
     const cielo = cieloDeHoy();
     // Base vectorial detrás de un interruptor: sin RAG_ACTIVO=1 el prompt queda como antes.
@@ -47,6 +47,7 @@ export const respond = internalAction({
     }
     await ctx.runMutation(internal.messages.addMessage, {
       chatId,
+      oracle: slug,
       role: "assistant",
       content: reply,
     });

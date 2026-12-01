@@ -18,11 +18,11 @@ export const getConversation = internalQuery({
 });
 
 export const recentMessages = internalQuery({
-  args: { chatId: v.number() },
-  handler: async (ctx, { chatId }) => {
+  args: { chatId: v.number(), oracle: v.string() },
+  handler: async (ctx, { chatId, oracle }) => {
     const rows = await ctx.db
       .query("messages")
-      .withIndex("by_chat", (q) => q.eq("chatId", chatId))
+      .withIndex("by_chat_oracle", (q) => q.eq("chatId", chatId).eq("oracle", oracle))
       .order("desc")
       .take(HISTORY_LIMIT);
     return rows.reverse(); // a orden cronológico
@@ -127,17 +127,17 @@ export const consumeQuota = internalMutation({
 export const addMessage = internalMutation({
   args: {
     chatId: v.number(),
+    oracle: v.string(),
     role: v.union(v.literal("user"), v.literal("assistant")),
     content: v.string(),
   },
-  handler: async (ctx, { chatId, role, content }) => {
+  handler: async (ctx, { chatId, oracle, role, content }) => {
     const convo = await ensure(ctx, chatId);
-    await ctx.db.insert("messages", { chatId, role, content });
+    await ctx.db.insert("messages", { chatId, oracle, role, content });
     await ctx.db.patch(convo._id, { updatedAt: Date.now() });
   },
 });
 
-// /nueva — reinicia la lectura borrando el historial. Conserva consentimiento y conversación.
 // Supresión por chat (Ley 21.719): borra conversación, historial y registro de consentimiento
 // de un chatId. La supresión que existía iba por email, y quien llega solo por WhatsApp no
 // tiene cuenta web — no había forma de borrarlo.
@@ -157,13 +157,27 @@ export const deleteByChat = internalMutation({
   },
 });
 
+// /nueva — reinicia la consulta con la guía actual: borra su historial y su tirada.
 export const resetSession = internalMutation({
-  args: { chatId: v.number() },
-  handler: async (ctx, { chatId }) => {
+  args: { chatId: v.number(), oracle: v.string() },
+  handler: async (ctx, { chatId, oracle }) => {
     const rows = await ctx.db
       .query("messages")
-      .withIndex("by_chat", (q) => q.eq("chatId", chatId))
+      .withIndex("by_chat_oracle", (q) => q.eq("chatId", chatId).eq("oracle", oracle))
       .collect();
     await Promise.all(rows.map((r) => ctx.db.delete(r._id)));
+    const convo = await ensure(ctx, chatId);
+    await ctx.db.patch(convo._id, { tirada: undefined });
+  },
+});
+
+// Migración única: las filas previas a la separación por guía fueron todas con Luna.
+// Correr hasta que devuelva 0: npx convex run messages:migrarMensajesLuna [--prod]
+export const migrarMensajesLuna = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const sinGuia = (await ctx.db.query("messages").take(4000)).filter((m) => m.oracle === undefined);
+    await Promise.all(sinGuia.map((m) => ctx.db.patch(m._id, { oracle: "luna" })));
+    return sinGuia.length;
   },
 });
