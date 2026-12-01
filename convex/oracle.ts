@@ -8,6 +8,7 @@ import { cieloDeHoy } from "./astro";
 import { buscarPasajes, bloquePasajes } from "./pasajes";
 import { tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas } from "./tarot";
 import { llamarModelo, ErrorLLM, type MensajeLLM } from "./llm";
+import { bloqueCasa } from "./recepcion";
 
 // Responde con la guía de la conversación: Luna (carta natal + cielo) o Celeste (tarot).
 export const respond = internalAction({
@@ -51,7 +52,7 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
 
   let reply: string;
   if (slug === "celeste") {
-    const base = oracle?.system ?? CELESTE_SYSTEM;
+    const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${bloqueCasa("celeste")}`;
     reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
     // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
     const inventadas = cartasInventadas(reply, convo?.tirada);
@@ -97,7 +98,7 @@ async function responder(ctx: ActionCtx, chatId: number): Promise<number> {
         console.log(`[rag] sin pasajes: ${e}`);
       }
     }
-    const system = buildSystemPrompt(oracle?.system ?? FALLBACK_SYSTEM, convo ?? undefined,
+    const system = buildSystemPrompt(`${oracle?.system ?? FALLBACK_SYSTEM}\n\n${bloqueCasa("luna")}`, convo ?? undefined,
       bloqueCielo(cielo),
       bloqueCasas(convo?.astro?.asc, cielo),
       pasajes,

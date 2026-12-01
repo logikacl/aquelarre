@@ -84,7 +84,7 @@ type Incoming = { chatId: number; text: string; nombre: string };
 type Convo = { oracle: string; elegir?: boolean; onboarding?: "birth" | "time"; astro?: unknown };
 async function siguientePaso(c: Convo, chatId: number, nombre: string) {
   if (c.elegir) return mostrarRecepcion(chatId, nombre);
-  if (c.oracle === "luna" && (c.onboarding === "birth" || !c.astro)) return send(chatId, askBirth(nombre));
+  if (c.oracle === "luna" && (c.onboarding === "birth" || !c.astro)) return send(chatId, `Te dejo con Luna 🌙\n\n${askBirth(nombre)}`);
   return send(chatId, PASO_A_GUIA[c.oracle as Guia] ?? PASO_A_GUIA.luna);
 }
 
