@@ -29,9 +29,9 @@ const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 // Igual a la VERSION de lib/legal.tsx (se suben juntas). Subirla pide «Acepto» de nuevo.
 const CONSENT_VERSION = "2026-11-30";
 
-const WELCOME = `Hola. Te damos la bienvenida a Silente: un espacio privado para conversar sobre lo que traes hoy con nuestras guías digitales, Luna (astrología) y Celeste (tarot).
+const WELCOME = `Hola. Te damos la bienvenida a Silente: un espacio privado para conversar sobre lo que traes hoy con nuestras guías, Luna (astrología) y Celeste (tarot).
 
-Antes de empezar: guardamos tus conversaciones y una breve ficha con lo que nos cuentas (tu nombre de pila y los temas que traes, nunca apellidos ni empresas) para no volver a preguntarte lo mismo. Todo se procesa con un modelo de IA (incluida transferencia a servidores en EE.UU.). Puedes pedir borrar todo cuando quieras.
+Guardamos lo mínimo para no repetirnos. Todo se procesa con IA en EE.UU. y puedes borrarlo cuando quieras.
 
 `;
 

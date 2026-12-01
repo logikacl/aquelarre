@@ -56,7 +56,7 @@ export const COPY_GROUPS: { page: string; label: string; items: CopyDef[] }[] = 
         key: "home.quees.parrafo2",
         label: "Qué es: párrafo 2",
         kind: "long",
-        def: "Luna y Celeste son las guías digitales de Silente. Conversa con ellas por WhatsApp, en privado y a tu ritmo: Luna con tu carta astral, Celeste con el tarot.",
+        def: "Luna y Celeste son las guías de Silente. Conversa con ellas por WhatsApp, en privado y a tu ritmo: Luna con tu carta astral, Celeste con el tarot.",
       },
       { key: "home.quees.video.eyebrow", label: "Qué es: antetítulo del video", kind: "text", def: "Una conversación por WhatsApp" },
       {
