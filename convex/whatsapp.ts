@@ -30,6 +30,12 @@ export async function validaFirmaMeta(header: string | null, body: string): Prom
 }
 
 async function waPost(payload: Record<string, unknown>) {
+  // Pruebas: el webhook de Meta apunta a producción, así que en utmost nada sale a WhatsApp;
+  // se loguea y lo lee scripts/simular-wa.ts. Nunca poner SIMULAR_WA en producción.
+  if (process.env.SIMULAR_WA === "1") {
+    console.log(`[sim] ${JSON.stringify(payload)}`);
+    return;
+  }
   const phoneId = process.env.WHATSAPP_PHONE_ID;
   const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
     method: "POST",

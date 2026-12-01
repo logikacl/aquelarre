@@ -1,5 +1,6 @@
 import { httpRouter } from "convex/server";
-import { httpAction, type ActionCtx } from "./_generated/server";
+import { httpAction, internalAction, type ActionCtx } from "./_generated/server";
+import { v } from "convex/values";
 import { waChatId, validaFirmaMeta } from "./whatsapp";
 import { formatearTelefono } from "./telefono";
 import { internal } from "./_generated/api";
@@ -241,6 +242,15 @@ const whatsappHandler = httpAction(async (ctx, req) => {
     text: texto.trim(),
     nombre: value.contacts?.[0]?.profile?.name || "consultante",
   });
+});
+
+// Pruebas: entra un mensaje como si viniera de WhatsApp (botón = su id). Solo con SIMULAR_WA=1.
+export const simular = internalAction({
+  args: { chatId: v.number(), text: v.string(), nombre: v.optional(v.string()) },
+  handler: async (ctx, { chatId, text, nombre }) => {
+    if (process.env.SIMULAR_WA !== "1") throw new Error("simular solo corre con SIMULAR_WA=1");
+    await handleMessage(ctx, { chatId, text: text.trim(), nombre: nombre ?? "Prueba" });
+  },
 });
 
 const http = httpRouter();
