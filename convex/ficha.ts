@@ -22,7 +22,7 @@ export const actualizar = internalAction({
       const ficha = await llamarModelo([
         { role: "system", content: PROMPT_FICHA },
         { role: "user", content: `Ficha actual:\n${convo.ficha ?? "(vacía)"}\n\nConversación nueva:\n${conversacion}` },
-      ], 1200);
+      ], 2500); // con 1200 el razonamiento agotaba el tope y llegaba vacía (logs prod 2026-12-01)
       if (ficha === "…") return;
       const hasta = Math.max(...nuevos.map((m) => m._creationTime));
       await ctx.runMutation(internal.messages.guardarFicha, { chatId, ficha: limpiarFicha(ficha), hasta });

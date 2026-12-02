@@ -37,16 +37,18 @@ export const hastaUltimaFrase = (s: string) => {
   return m ? m[0].trim() : s;
 };
 
-// Devuelve el texto de la respuesta. Si viene vacía (el razonamiento agotó el tope), reintenta
-// una vez; si sigue vacía devuelve "…" para no dejar a la persona sin nada.
+// Devuelve el texto de la respuesta. Si se corta por el tope (el razonamiento se come
+// max_tokens: llegaba vacía o a medias, "basta un gest", 2026-12-01), reintenta una vez con el
+// doble; si vuelve a cortarse, se queda con las frases completas. Vacía dos veces: "…".
 export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Promise<string> {
   const model = process.env.FIREWORKS_MODEL ?? DEFAULT_MODEL;
-  for (let intento = 1; intento <= 2; intento++) {
+  let cortada = "";
+  for (let intento = 1, tope = maxTokens; intento <= 2; intento++, tope *= 2) {
     const t0 = Date.now();
     const res = await fetch(FIREWORKS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.FIREWORKS_API}` },
-      body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: 0.8, reasoning_effort: "low" }),
+      body: JSON.stringify({ model, messages, max_tokens: tope, temperature: 0.8, reasoning_effort: "low" }),
     });
     if (!res.ok) throw new ErrorLLM(res.status, `Fireworks ${res.status} (modelo ${model}): ${await res.text()}`);
     const data = await res.json();
@@ -54,8 +56,9 @@ export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Pro
     const u = data.usage ?? {};
     console.log(`[llm] ${Date.now() - t0} ms · entrada ${u.prompt_tokens ?? "?"} · salida ${u.completion_tokens ?? "?"} tokens · ${data.choices?.[0]?.finish_reason}`);
     const texto = limpiarRespuesta(data.choices?.[0]?.message?.content ?? "");
-    if (texto) return data.choices?.[0]?.finish_reason === "length" ? hastaUltimaFrase(texto) : texto;
-    console.log(`[llm] respuesta vacía (finish_reason=${data.choices?.[0]?.finish_reason}), intento ${intento}`);
+    if (data.choices?.[0]?.finish_reason !== "length" && texto) return texto;
+    if (texto) cortada = hastaUltimaFrase(texto);
+    console.log(`[llm] respuesta ${texto ? "cortada" : "vacía"} (finish_reason=${data.choices?.[0]?.finish_reason}), intento ${intento}`);
   }
-  return "…";
+  return cortada || "…";
 }
