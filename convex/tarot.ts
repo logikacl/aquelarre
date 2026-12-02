@@ -43,8 +43,9 @@ export function describirTirada(sacadas: Sacada[], pregunta?: string): string {
     ...(pregunta ? [`Pregunta: ${pregunta}`] : []),
     ...lineas,
     ...(libros.length ? ["Lo que dicen los libros de tarot sobre estas cartas (material de apoyo: úsalo con tus palabras, sin citarlo):", ...libros] : []),
-    "Forma: va por WhatsApp en mensajes separados. Escribe un párrafo breve por carta (2-4 frases, sin títulos), " +
-      "uno para cómo se hablan entre ellas y uno de cierre. Mantén el trato neutro en género hacia la persona.",
+    "Forma: va por WhatsApp. Lee el conjunto, no carta por carta: nombra las cartas y di qué dicen juntas sobre la pregunta. " +
+      "Máximo 3 párrafos breves (2-3 frases cada uno) y nada más: sin títulos, sin descargos sobre lo que el tarot puede o no puede hacer, " +
+      "sin ofrecer otra tirada. Mantén el trato neutro en género hacia la persona.",
   ].join("\n");
 }
 

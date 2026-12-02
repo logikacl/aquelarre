@@ -82,7 +82,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string): Promi
         await sendTrozos(chatId, aviso);
         return ultimoMsg?._creationTime ?? Date.now();
       }
-      if (pedido.antes) await sendTrozos(chatId, pedido.antes);
+      // ponytail: lo que Celeste escribe antes de la marca no se envía (eran descargos y "afino la pregunta").
       const sacadas = tirar(pedido.n);
       const tirada = describirTirada(sacadas, pedido.pregunta || ultimo);
       await ctx.runMutation(internal.messages.guardarTirada, { chatId, tirada });
@@ -97,6 +97,8 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string): Promi
         await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: "tarot imagen", texto: String(e) });
         await send(chatId, leyenda(sacadas));
       }
+      // Sin esto, la segunda vuelta a veces no lee: repite descargos y ofrece tirar de nuevo.
+      conversacion.push({ role: "user", content: "[Indicación interna, no es un mensaje de la persona] Las cartas ya están sobre la mesa. Léelas ahora sobre la pregunta." });
       reply = (await llamar(buildCelestePrompt(base, tirada, convo?.ficha), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
     }
   } else {

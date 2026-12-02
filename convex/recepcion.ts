@@ -27,12 +27,9 @@ export const BOTONES_RECEPCION = [
   { id: "celeste", title: "Celeste · tarot" },
 ];
 
-export const TEXTO_RECEPCION = (nombre: string) => `Hola, ${nombre} ✨ Te damos la bienvenida a Silente.
+export const TEXTO_RECEPCION = (nombre: string) => `Hola, ${nombre} ✨ Te damos la bienvenida a Silente, un espacio para conectar con lo que necesitas saber y conversar.
 
-¿Con quién quieres conversar hoy?
-
-🌙 *Luna* lee tu carta astral y el cielo del momento.
-🃏 *Celeste* te tira el tarot sobre lo que te ronda.
+Te invito a conectar con 🌙 *Luna*, nuestra astróloga, o con 🃏 *Celeste*, para buscar respuestas en el tarot.
 
 Cuando quieras cambiar, escribe *menú*.`;
 
