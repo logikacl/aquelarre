@@ -28,6 +28,11 @@ assert.ok(invertidas > 13_000 && invertidas < 17_000, `invertidas ${invertidas}`
 const fija = tirar(3, () => 0);
 assert.deepStrictEqual(fija.map((s) => s.carta.id), ["m00", "m01", "m02"]);
 assert.match(describirTirada(fija, "¿Cambio de trabajo?"), /Lo que fue: El Loco — comienzos/);
+// Las lecturas de los libros (convex/corpus/tarot_lecturas.json) son ids del mazo y entran a la tirada.
+const lecturas = JSON.parse(readFileSync("convex/corpus/tarot_lecturas.json", "utf8"));
+for (const id of Object.keys(lecturas)) assert.ok(MAZO.some((c) => c.id === id), id);
+const conLectura = MAZO.find((c) => lecturas[c.id]);
+if (conLectura) assert.ok(describirTirada([{ carta: conLectura, invertida: false }]).includes("Lo que dicen los libros"));
 
 // Layout: 1 y 3 cartas centradas, sin salirse ni pisarse, en la plantilla 1672×941.
 for (const n of [1, 3, 10]) {

@@ -2,7 +2,8 @@
   "_comentario": "Entrada de scripts/notebook-a-pasajes.mjs. Cada tanda = un cuaderno de NotebookLM (fuente). Por tema se generan: una pregunta por concepto + una por signo para `foco` (sol | luna | asc: lo único que sabemos de cada consultante). Para sumar libros: cargarlos al cuaderno o registrar otro con notebook_manager.py add y agregar una tanda.",
   "plantillas": {
     "concepto": "Según los libros cargados, explica con tus propias palabras (sin citas textuales) cómo se relaciona {concepto} con el ámbito de {tema} en la vida de una persona. Vincula el concepto astrológico con situaciones concretas y cotidianas de ese ámbito: cómo se manifiesta, qué tensiones típicas trae y qué la ayuda a vivirlo mejor. Responde en español, en prosa, 3 a 5 párrafos.",
-    "signo": "Según los libros cargados, explica con tus propias palabras (sin citas textuales) cómo vive el ámbito de {tema} una persona con {focoNombre} en {signo}: qué busca, qué necesita, qué le cuesta y qué patrones tiende a repetir. Vincula las cualidades del signo (elemento, modalidad, regente) con situaciones concretas de ese ámbito. Responde en español, en prosa, 2 a 4 párrafos."
+    "signo": "Según los libros cargados, explica con tus propias palabras (sin citas textuales) cómo vive el ámbito de {tema} una persona con {focoNombre} en {signo}: qué busca, qué necesita, qué le cuesta y qué patrones tiende a repetir. Vincula las cualidades del signo (elemento, modalidad, regente) con situaciones concretas de ese ámbito. Responde en español, en prosa, 2 a 4 párrafos.",
+    "carta": "Según los libros de tarot cargados (Curso Tarot de los Hechizos y Conceptos Básicos del Tarot), explica con tus propias palabras (sin citas textuales) la carta {carta}: su simbolismo y lección central, qué significa al derecho, qué advierte invertida y qué acción concreta ayuda en ese caso, y cómo se lee en el amor, en el trabajo y el dinero, y en el crecimiento personal. Si los libros no hablan de esta carta en particular, apóyate en lo que dicen de su palo, su número y su elemento. Responde en español, en prosa, 2 a 3 párrafos breves (máximo 250 palabras)."
   },
   "tandas": [
     {
@@ -150,6 +151,12 @@
           ]
         }
       ]
+    },
+    {
+      "fuente": "tarot-hechizos-donaldson",
+      "tipo": "tarot",
+      "notebookId": "astrologia---transitos-por-casas-(sasportas/arroyo/greene)",
+      "tema": "tarot"
     }
   ]
 }

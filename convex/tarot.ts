@@ -2,6 +2,10 @@
 // La tirada la saca el código, nunca el LLM: el modelo repite cartas y las inventa.
 // Imágenes en public/tarot/<id>.jpg (scripts/tarot-imagenes.py).
 import mazo from "./corpus/tarot.json";
+// Síntesis de los libros de tarot del cuaderno NotebookLM, por id de carta
+// (scripts/notebook-a-pasajes.mjs --tema tarot). Una carta sin lectura queda con sus palabras clave.
+import lecturasJson from "./corpus/tarot_lecturas.json";
+const LECTURAS: Record<string, string> = lecturasJson;
 
 export type Carta = (typeof mazo)[number];
 export type Sacada = { carta: Carta; invertida: boolean };
@@ -32,10 +36,13 @@ export function describirTirada(sacadas: Sacada[], pregunta?: string): string {
   const pos = POSICIONES[sacadas.length] ?? sacadas.map((_, i) => `Carta ${i + 1}`);
   const lineas = sacadas.map(({ carta, invertida }, i) =>
     `${i + 1}. ${pos[i]}: ${carta.nombre}${invertida ? " (invertida)" : ""} — ${invertida ? carta.invertida : carta.derecho}`);
+  const libros = sacadas.filter(({ carta }) => LECTURAS[carta.id])
+    .map(({ carta }) => `- ${carta.nombre}: ${LECTURAS[carta.id].replace(/\s*\n+\s*/g, " ")}`);
   return [
     "Tirada de esta consulta (ya está sobre la mesa; interpreta estas cartas y solo estas):",
     ...(pregunta ? [`Pregunta: ${pregunta}`] : []),
     ...lineas,
+    ...(libros.length ? ["Lo que dicen los libros de tarot sobre estas cartas (material de apoyo: úsalo con tus palabras, sin citarlo):", ...libros] : []),
     "Forma: va por WhatsApp en mensajes separados. Escribe un párrafo breve por carta (2-4 frases, sin títulos), " +
       "uno para cómo se hablan entre ellas y uno de cierre. Mantén el trato neutro en género hacia la persona.",
   ].join("\n");

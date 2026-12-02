@@ -36,7 +36,18 @@ const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 // ── 1. Preguntas ────────────────────────────────────────────────────────────
 const cfg = JSON.parse(readFileSync(join(RAIZ, "scripts/notebook-preguntas.json"), "utf8"));
 const preguntas = [];
+const MAZO = JSON.parse(readFileSync(join(RAIZ, "convex/corpus/tarot.json"), "utf8"));
 for (const tanda of cfg.tandas) {
+  // Tarot (Celeste): una pregunta por carta. No va a `pasajes` (Luna busca ahí sin filtrar por
+  // fuente): se escribe en convex/corpus/tarot_lecturas.json, que describirTirada lee por id.
+  if (tanda.tipo === "tarot") {
+    if (soloTema && soloTema !== "tarot") continue;
+    for (const c of MAZO) {
+      preguntas.push({ fuente: tanda.fuente, notebookId: tanda.notebookId, tema: "tarot", clave: c.id,
+        titulo: `Tarot: ${c.nombre}`, texto: cfg.plantillas.carta.replace("{carta}", c.nombre) });
+    }
+    continue;
+  }
   for (const t of tanda.temas) {
     if (soloTema && t.tema !== soloTema) continue;
     const base = { fuente: tanda.fuente, notebookId: tanda.notebookId, tema: t.tema };
@@ -170,15 +181,28 @@ function trocear(texto, objetivo = 1200) {
   return trozos.filter((t) => t.length > 150);
 }
 
+const lecturas = {};
 const items = [];
 let descartadas = 0;
 for (const p of respondidas) {
+  if (p.tema === "tarot") {
+    const t = limpiar(p.respuesta);
+    if (SIN_FUENTE.test(t.slice(0, 400))) { descartadas++; console.log(`   · sin material en la fuente: ${p.titulo}`); }
+    else lecturas[p.clave] = t;
+    continue;
+  }
   const texto = limpiar(p.respuesta);
   if (SIN_FUENTE.test(texto.slice(0, 400))) { descartadas++; console.log(`   · sin material en la fuente: ${p.titulo}`); continue; }
   for (const t of trocear(texto)) {
     items.push({ texto: t, titulo: p.titulo, tema: p.tema, clave: p.clave, fuente: p.fuente,
       hash: createHash("sha256").update(t).digest("hex") });
   }
+}
+if (Object.keys(lecturas).length) {
+  const archivo = join(RAIZ, "convex/corpus/tarot_lecturas.json");
+  const previas = existsSync(archivo) ? JSON.parse(readFileSync(archivo, "utf8")) : {};
+  writeFileSync(archivo, JSON.stringify({ ...previas, ...lecturas }, null, 2) + "\n");
+  console.log(`${Object.keys(lecturas).length} lecturas de tarot en convex/corpus/tarot_lecturas.json (se publican con el deploy).`);
 }
 console.log(`${items.length} pasajes (${descartadas} respuestas descartadas por falta de material).`);
 
