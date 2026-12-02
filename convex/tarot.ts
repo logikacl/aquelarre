@@ -39,7 +39,7 @@ export function describirTirada(sacadas: Sacada[], pregunta?: string): string {
   const libros = sacadas.filter(({ carta }) => LECTURAS[carta.id])
     .map(({ carta }) => `- ${carta.nombre}: ${LECTURAS[carta.id].replace(/\s*\n+\s*/g, " ")}`);
   return [
-    "Tirada de esta consulta (ya está sobre la mesa; interpreta estas cartas y solo estas):",
+    "Tirada sobre la mesa (ya salió; no nombres otras cartas como si hubieran salido). Responde solo a la pregunta de abajo: si la persona cambió de tema, no la reuses y tira de nuevo.",
     ...(pregunta ? [`Pregunta: ${pregunta}`] : []),
     ...lineas,
     ...(libros.length ? ["Lo que dicen los libros de tarot sobre estas cartas (material de apoyo: úsalo con tus palabras, sin citarlo):", ...libros] : []),

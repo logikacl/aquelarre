@@ -13,17 +13,18 @@ import { bloqueCasa } from "./recepcion";
 // Responde con la guía de la conversación: Luna (carta natal + cielo) o Celeste (tarot).
 // `saludo` (primer nombre, o ""): la persona acaba de pasar a esta guía y ella la saluda.
 export const respond = internalAction({
-  args: { chatId: v.number(), saludo: v.optional(v.string()) },
-  handler: async (ctx, { chatId, saludo }) => {
+  // `enEspera`: responde mensajes que llegaron mientras se generaba la respuesta anterior.
+  args: { chatId: v.number(), saludo: v.optional(v.string()), enEspera: v.optional(v.boolean()) },
+  handler: async (ctx, { chatId, saludo, enEspera }) => {
     // Si la respuesta falla, cuenta desde que empezó: solo se reintenta si la persona escribe
     // algo nuevo (con el LLM caído, reintentar lo viejo sería un bucle).
     let respondidoHasta = Date.now();
     try {
-      respondidoHasta = await responder(ctx, chatId, saludo);
+      respondidoHasta = await responder(ctx, chatId, saludo, enEspera);
     } finally {
       // Lo que la persona escribió mientras se respondía se responde ahora, en una sola vuelta.
       if (await ctx.runMutation(internal.messages.soltarTurno, { chatId, desde: respondidoHasta })) {
-        await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId });
+        await ctx.scheduler.runAfter(0, internal.oracle.respond, { chatId, enEspera: true });
       }
     }
   },
@@ -31,7 +32,7 @@ export const respond = internalAction({
 
 // Genera y envía la respuesta. Devuelve el _creationTime del último mensaje de la persona que
 // tuvo en cuenta (para saber si llegaron otros mientras tanto).
-async function responder(ctx: ActionCtx, chatId: number, saludo?: string): Promise<number> {
+async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspera?: boolean): Promise<number> {
   const convo = await ctx.runQuery(internal.messages.getConversation, { chatId });
   const slug = convo?.oracle ?? DEFAULT_ORACLE;
   const history = await ctx.runQuery(internal.messages.recentMessages, { chatId, oracle: slug });
@@ -63,6 +64,15 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string): Promi
 
   let reply: string;
   if (slug === "celeste") {
+    if (enEspera) {
+      // Apuro ("dímelo", "te pregunté") escrito antes de ver la lectura: no es otra pregunta.
+      conversacion.push({
+        role: "user",
+        content: "[Indicación interna, no es un mensaje de la persona] Los últimos mensajes de la persona llegaron mientras preparabas tu respuesta anterior, antes de que la viera. " +
+          "Si solo son apuro o insistencia (\"dímelo\", \"te pregunté\", \"?\", \"hola?\"), tu respuesta anterior ya los contestó: no tires cartas, responde en una sola frase breve y cálida. " +
+          "Tira solo si traen una pregunta nueva de otro tema.",
+      });
+    }
     const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${bloqueCasa("celeste")}`;
     reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
     // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
