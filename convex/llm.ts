@@ -31,6 +31,12 @@ export const limpiarRespuesta = (s: string) =>
     .replace(/^\[Request interrupted[^\]]*\]\s*$/gim, "")
     .trim();
 
+// Respuesta cortada por max_tokens ("basta un gest"): se corta en la última frase completa.
+export const hastaUltimaFrase = (s: string) => {
+  const m = s.match(/^[\s\S]*[.!?…)](?=\s|$)/);
+  return m ? m[0].trim() : s;
+};
+
 // Devuelve el texto de la respuesta. Si viene vacía (el razonamiento agotó el tope), reintenta
 // una vez; si sigue vacía devuelve "…" para no dejar a la persona sin nada.
 export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Promise<string> {
@@ -48,7 +54,7 @@ export async function llamarModelo(messages: MensajeLLM[], maxTokens = 800): Pro
     const u = data.usage ?? {};
     console.log(`[llm] ${Date.now() - t0} ms · entrada ${u.prompt_tokens ?? "?"} · salida ${u.completion_tokens ?? "?"} tokens · ${data.choices?.[0]?.finish_reason}`);
     const texto = limpiarRespuesta(data.choices?.[0]?.message?.content ?? "");
-    if (texto) return texto;
+    if (texto) return data.choices?.[0]?.finish_reason === "length" ? hastaUltimaFrase(texto) : texto;
     console.log(`[llm] respuesta vacía (finish_reason=${data.choices?.[0]?.finish_reason}), intento ${intento}`);
   }
   return "…";

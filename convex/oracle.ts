@@ -6,9 +6,10 @@ import { bloqueCielo, bloqueCasas } from "./cielo";
 import { send, sendTrozos } from "./send";
 import { cieloDeHoy } from "./astro";
 import { buscarPasajes, bloquePasajes } from "./pasajes";
-import { tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas } from "./tarot";
+import { tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas, leeLaTirada } from "./tarot";
 import { llamarModelo, ErrorLLM, type MensajeLLM } from "./llm";
 import { bloqueCasa } from "./recepcion";
+import { esApuro } from "./turno";
 
 // Responde con la guía de la conversación: Luna (carta natal + cielo) o Celeste (tarot).
 // `saludo` (primer nombre, o ""): la persona acaba de pasar a esta guía y ella la saluda.
@@ -40,6 +41,14 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   const ultimoMsg = history.findLast((m) => m.role === "user");
   const ultimo = ultimoMsg?.content;
   const conversacion: MensajeLLM[] = history.map((m) => ({ role: m.role, content: m.content }));
+  // Mensajes que llegaron mientras se respondía y son solo apuro: ya recibió lo que esperaba.
+  // Salvo que haya una tirada sin leer: entonces la respuesta es esa lectura.
+  const sinResponder = history.slice(history.findLastIndex((m) => m.role === "assistant") + 1);
+  const tiradaPendiente = slug === "celeste" && !!convo?.tirada && convo.tiradaLeida === false;
+  if (enEspera && !tiradaPendiente && sinResponder.length && sinResponder.every((m) => esApuro(m.content))) {
+    console.log(`[respond] apuro durante la espera (${sinResponder.length}): sin respuesta`);
+    return ultimoMsg?._creationTime ?? Date.now();
+  }
   if (saludo !== undefined) {
     // Indicación solo para el LLM; no se guarda como mensaje de la persona.
     conversacion.push({
@@ -63,53 +72,70 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   };
 
   let reply: string;
+  // Tirada cuya lectura se marca entregada una vez enviada la respuesta.
+  let tiradaLeida: string | undefined;
   if (slug === "celeste") {
-    if (enEspera) {
-      // Apuro ("dímelo", "te pregunté") escrito antes de ver la lectura: no es otra pregunta.
-      conversacion.push({
-        role: "user",
-        content: "[Indicación interna, no es un mensaje de la persona] Los últimos mensajes de la persona llegaron mientras preparabas tu respuesta anterior, antes de que la viera. " +
-          "Si solo son apuro o insistencia (\"dímelo\", \"te pregunté\", \"?\", \"hola?\"), tu respuesta anterior ya los contestó: no tires cartas, responde en una sola frase breve y cálida. " +
-          "Tira solo si traen una pregunta nueva de otro tema.",
-      });
-    }
     const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${bloqueCasa("celeste")}`;
-    reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
-    // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
-    const inventadas = saludo !== undefined ? [] : cartasInventadas(reply, convo?.tirada);
-    if (inventadas.length) console.log(`[celeste] leyó cartas sin tirada (${inventadas.join(", ")}): se saca una real`);
-    const pedido = saludo !== undefined ? null
-      : pedidoDeTirada(reply) ?? (inventadas.length ? { antes: "", n: 3, pregunta: "" } : null);
-    reply = reply.replace(/\[TIRAR[^\]]*\]/gi, "").trim();
-    if (pedido) {
-      // Celeste pidió cartas: el código las saca (nunca el LLM), se muestran y ella las lee.
-      const t = await ctx.runMutation(internal.messages.consumeTirada, { chatId });
-      if (!t.ok) {
-        const aviso = `Por hoy ya usamos ${t.limit === 1 ? "tu tirada" : `tus ${t.limit} tiradas`} 🃏 Mañana las cartas vuelven a la mesa; si quieres, seguimos conversando sobre lo que ya salió.`;
-        await ctx.runMutation(internal.messages.addMessage, {
-          chatId, oracle: slug, role: "assistant", content: aviso, tras: ultimoMsg?._creationTime,
-        });
-        await sendTrozos(chatId, aviso);
-        return ultimoMsg?._creationTime ?? Date.now();
-      }
-      // ponytail: lo que Celeste escribe antes de la marca no se envía (eran descargos y "afino la pregunta").
-      const sacadas = tirar(pedido.n);
-      const tirada = describirTirada(sacadas, pedido.pregunta || ultimo);
-      await ctx.runMutation(internal.messages.guardarTirada, { chatId, tirada });
-      try {
-        await ctx.runAction(internal.tarotImagen.enviarTirada, {
-          chatId,
-          cartas: sacadas.map(({ carta, invertida }) => ({ id: carta.id, invertida })),
-          caption: leyenda(sacadas),
-        });
-      } catch (e) {
-        // Sin imagen la lectura igual sirve: se avisa y se sigue con los nombres.
-        await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: "tarot imagen", texto: String(e) });
-        await send(chatId, leyenda(sacadas));
-      }
-      // Sin esto, la segunda vuelta a veces no lee: repite descargos y ofrece tirar de nuevo.
+    // Lee la tirada sobre la mesa; si la vuelta no nombra sus cartas, se reintenta una vez.
+    const leer = async (tirada: string) => {
       conversacion.push({ role: "user", content: "[Indicación interna, no es un mensaje de la persona] Las cartas ya están sobre la mesa. Léelas ahora sobre la pregunta." });
-      reply = (await llamar(buildCelestePrompt(base, tirada, convo?.ficha), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
+      let r = "";
+      for (let i = 0; i < 2 && !leeLaTirada(r, tirada); i++) {
+        if (i) console.log("[celeste] la vuelta no leyó la tirada: reintento");
+        r = (await llamar(buildCelestePrompt(base, tirada, convo?.ficha), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
+      }
+      if (leeLaTirada(r, tirada)) tiradaLeida = tirada;
+      return r;
+    };
+    if (tiradaPendiente && saludo === undefined) {
+      // Hay una tirada sin interpretar: se entrega esa antes que cualquier otra cosa, escriba lo
+      // que escriba la persona ("dímelo", "te pregunté" u otra pregunta). Nunca dos tiradas seguidas.
+      reply = await leer(convo.tirada);
+    } else {
+      if (enEspera) {
+        // Apuro ("dímelo", "te pregunté") escrito antes de ver la lectura: no es otra pregunta.
+        conversacion.push({
+          role: "user",
+          content: "[Indicación interna, no es un mensaje de la persona] Los últimos mensajes de la persona llegaron mientras preparabas tu respuesta anterior, antes de que la viera. " +
+            "Si son insistencia sobre lo mismo, tu respuesta anterior ya los contestó: no tires cartas, responde en una sola frase breve y cálida. " +
+            "Tira solo si traen una pregunta nueva de otro tema.",
+        });
+      }
+      reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
+      // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
+      const inventadas = saludo !== undefined ? [] : cartasInventadas(reply, convo?.tirada);
+      if (inventadas.length) console.log(`[celeste] leyó cartas sin tirada (${inventadas.join(", ")}): se saca una real`);
+      const pedido = saludo !== undefined ? null
+        : pedidoDeTirada(reply) ?? (inventadas.length ? { antes: "", n: 3, pregunta: "" } : null);
+      reply = reply.replace(/\[TIRAR[^\]]*\]/gi, "").trim();
+      if (pedido) {
+        // Celeste pidió cartas: el código las saca (nunca el LLM), se muestran y ella las lee.
+        const t = await ctx.runMutation(internal.messages.consumeTirada, { chatId });
+        if (!t.ok) {
+          const aviso = `Por hoy ya usamos ${t.limit === 1 ? "tu tirada" : `tus ${t.limit} tiradas`} 🃏 Mañana las cartas vuelven a la mesa; si quieres, seguimos conversando sobre lo que ya salió.`;
+          await ctx.runMutation(internal.messages.addMessage, {
+            chatId, oracle: slug, role: "assistant", content: aviso, tras: ultimoMsg?._creationTime,
+          });
+          await sendTrozos(chatId, aviso);
+          return ultimoMsg?._creationTime ?? Date.now();
+        }
+        // ponytail: lo que Celeste escribe antes de la marca no se envía (eran descargos y "afino la pregunta").
+        const sacadas = tirar(pedido.n);
+        const tirada = describirTirada(sacadas, pedido.pregunta || ultimo);
+        await ctx.runMutation(internal.messages.guardarTirada, { chatId, tirada, leida: false });
+        try {
+          await ctx.runAction(internal.tarotImagen.enviarTirada, {
+            chatId,
+            cartas: sacadas.map(({ carta, invertida }) => ({ id: carta.id, invertida })),
+            caption: leyenda(sacadas),
+          });
+        } catch (e) {
+          // Sin imagen la lectura igual sirve: se avisa y se sigue con los nombres.
+          await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: "tarot imagen", texto: String(e) });
+          await send(chatId, leyenda(sacadas));
+        }
+        reply = await leer(tirada);
+      }
     }
   } else {
     const cielo = cieloDeHoy();
@@ -143,6 +169,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   });
   try {
     await sendTrozos(chatId, reply);
+    if (tiradaLeida) await ctx.runMutation(internal.messages.guardarTirada, { chatId, tirada: tiradaLeida, leida: true });
   } catch (e) {
     // Token de Meta vencido, número bloqueado o sin método de pago: el usuario no recibe nada.
     await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key: "whatsapp envío", texto: String(e) });

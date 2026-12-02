@@ -121,10 +121,10 @@ export const guardarFicha = internalMutation({
 });
 
 export const guardarTirada = internalMutation({
-  args: { chatId: v.number(), tirada: v.string() },
-  handler: async (ctx, { chatId, tirada }) => {
+  args: { chatId: v.number(), tirada: v.string(), leida: v.boolean() },
+  handler: async (ctx, { chatId, tirada, leida }) => {
     const convo = await ensure(ctx, chatId);
-    await ctx.db.patch(convo._id, { tirada, updatedAt: Date.now() });
+    await ctx.db.patch(convo._id, { tirada, tiradaLeida: leida, updatedAt: Date.now() });
   },
 });
 

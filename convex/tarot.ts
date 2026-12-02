@@ -69,13 +69,19 @@ export function leyenda(sacadas: Sacada[]): string {
 // Devuelve las inventadas (vacío si no alcanza el umbral).
 const sinArticulo = (nombre: string) => nombre.replace(/^(El|La|Los) /, "");
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const nombrada = (c: Carta, texto: string) => c.arcano === "mayor"
+  ? new RegExp(`(^|[^\\p{L}])${escapar(sinArticulo(c.nombre))}(?![\\p{L}])`, "u").test(texto)
+  : texto.toLowerCase().includes(c.nombre.toLowerCase());
 export function cartasInventadas(texto: string, tirada: string | undefined): string[] {
   const enMesa = (c: Carta) => tirada?.includes(c.nombre) ?? false;
-  const nombrada = (c: Carta) => c.arcano === "mayor"
-    ? new RegExp(`(^|[^\\p{L}])${escapar(sinArticulo(c.nombre))}(?![\\p{L}])`, "u").test(texto)
-    : texto.toLowerCase().includes(c.nombre.toLowerCase());
-  const inventadas = MAZO.filter((c) => nombrada(c) && !enMesa(c));
+  const inventadas = MAZO.filter((c) => nombrada(c, texto) && !enMesa(c));
   const menores = inventadas.filter((c) => c.arcano === "menor").length;
   const mayores = inventadas.length - menores;
   return menores >= 1 || mayores >= 2 ? inventadas.map((c) => c.nombre) : [];
+}
+
+// La respuesta lee la tirada si nombra al menos una de sus cartas. Una vuelta que no las nombra
+// ("Claro que sí, veamos qué dicen las cartas") no es lectura.
+export function leeLaTirada(texto: string, tirada: string): boolean {
+  return MAZO.some((c) => tirada.includes(c.nombre) && nombrada(c, texto));
 }

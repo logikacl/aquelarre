@@ -20,3 +20,10 @@ const viejo = [u1, { role: "assistant" as const, content: "a", _creationTime: 1.
 assert.deepStrictEqual(ordenarTurnos(viejo).map((m) => m.content), ["u1", "a", "u2"]);
 
 console.log("turno.check.ts OK");
+
+// Apuro: no se contesta si llega mientras se respondía.
+{
+  const { esApuro } = await import("./convex/turno.ts");
+  for (const s of ["?", "??", "hola??", "Dímelo", "te pregunté", "Te pregunte!!", "holaaa", "y?", "Celeste?", "estás ahí?", "..."]) assert.ok(esApuro(s), s);
+  for (const s of ["y en el amor?", "no entiendo la primera carta", "y la salud como la ves", "sí", "gracias", "dime qué significa la torre"]) assert.ok(!esApuro(s), s);
+}

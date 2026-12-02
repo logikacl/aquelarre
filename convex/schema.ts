@@ -29,6 +29,9 @@ export default defineSchema({
     // Tirada de tarot vigente con Celeste (texto de describirTirada). Se borra con /nueva y al
     // cambiar de guía; las preguntas de seguimiento la leen.
     tirada: v.optional(v.string()),
+    // false = la tirada se sacó y su lectura aún no llegó a la persona: la próxima respuesta de
+    // Celeste es esa lectura, no otra tirada. Ausente = leída (tiradas previas al 2026-12-02).
+    tiradaLeida: v.optional(v.boolean()),
     // true = debe pasar por la recepción antes de hablar con una guía. Ausente en las
     // conversaciones previas al 2026-11-30, que siguen con Luna.
     elegir: v.optional(v.boolean()),

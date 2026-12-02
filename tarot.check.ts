@@ -79,3 +79,13 @@ assert.deepStrictEqual(cartasInventadas(inventada, mesa), []);
 assert.deepStrictEqual(cartasInventadas("Conversemos un poco más antes de sacar cartas.", undefined), []);
 
 console.log("tarot.check.ts OK");
+
+// Una lectura nombra cartas de la mesa; "veamos qué dicen las cartas" no es lectura.
+{
+  const { leeLaTirada } = await import("./convex/tarot.ts");
+  const m = describirTirada([{ carta: MAZO.find((c) => c.nombre === "Rey de Oros")!, invertida: true }, { carta: MAZO.find((c) => c.nombre === "El Mago")!, invertida: false }]);
+  assert.ok(leeLaTirada("El Rey de Oros invertido habla de control.", m));
+  assert.ok(leeLaTirada("Al final, Mago muestra recursos.", m));
+  assert.ok(!leeLaTirada("Claro que sí, veamos qué dicen las cartas para tu día laboral.", m));
+  assert.ok(!leeLaTirada("…", m));
+}
