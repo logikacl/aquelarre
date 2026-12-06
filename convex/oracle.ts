@@ -1,7 +1,7 @@
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { buildSystemPrompt, buildCelestePrompt, DEFAULT_ORACLE, FALLBACK_SYSTEM, CELESTE_SYSTEM } from "./personas";
+import { buildSystemPrompt, buildCelestePrompt, DEFAULT_ORACLE, FALLBACK_SYSTEM, CELESTE_SYSTEM, REGLA_ESCUCHA } from "./personas";
 import { bloqueCielo, bloqueCasas } from "./cielo";
 import { send, sendTrozos } from "./send";
 import { cieloDeHoy } from "./astro";
@@ -75,7 +75,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   // Tirada cuya lectura se marca entregada una vez enviada la respuesta.
   let tiradaLeida: string | undefined;
   if (slug === "celeste") {
-    const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${bloqueCasa("celeste")}`;
+    const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${REGLA_ESCUCHA}\n\n${bloqueCasa("celeste")}`;
     // Lee la tirada sobre la mesa; si la vuelta no nombra sus cartas, se reintenta una vez.
     const leer = async (tirada: string) => {
       conversacion.push({ role: "user", content: "[Indicación interna, no es un mensaje de la persona] Las cartas ya están sobre la mesa. Léelas ahora sobre la pregunta." });
@@ -149,7 +149,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
         console.log(`[rag] sin pasajes: ${e}`);
       }
     }
-    const system = buildSystemPrompt(`${oracle?.system ?? FALLBACK_SYSTEM}\n\n${bloqueCasa("luna")}`, convo ?? undefined,
+    const system = buildSystemPrompt(`${oracle?.system ?? FALLBACK_SYSTEM}\n\n${REGLA_ESCUCHA}\n\n${bloqueCasa("luna")}`, convo ?? undefined,
       bloqueCielo(cielo),
       bloqueCasas(convo?.astro?.asc, cielo),
       pasajes,
