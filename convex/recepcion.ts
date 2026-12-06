@@ -8,15 +8,24 @@ const normal = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 // Una guía (botón, comando /luna, saludo prellenado de /wa?con=, o una respuesta natural a
 // "¿o prefieres conversar con Luna?"), volver al menú, o null. Para no cambiar de guía por
 // accidente, nombrarla no basta: tiene que ir "con <guía>" o "a <guía>" tras un verbo de
-// cambio, o ser todo el mensaje ("sí, con Luna").
+// cambio, encabezar el mensaje como vocativo ("Celeste, ¿me va bien en el trabajo?"), o ser
+// todo el mensaje ("sí, con Luna"). `pregunta`: además del cambio trae algo que contestar, y
+// se le pasa a la guía en vez de perderse (beta 2026-12-05).
 const VERBOS = "hablar|conversar|seguir|pasa(?:me|rme)?|pase(?:me)?|cambia(?:r|me)?|prefiero|preferiria|vamos|ir|volver";
-export function entrada(texto: string): { guia: Guia } | { menu: true } | null {
+const RELLENO = new Set(["hola", "gracias", "si", "por", "favor", "porfa", "ok", "bueno", "ya", "quiero", "y"]);
+export function entrada(texto: string): { guia: Guia; pregunta: boolean } | { menu: true } | null {
   const t = normal(texto);
   for (const guia of ["luna", "celeste"] as const) {
-    if (t === guia || t === `/${guia}`) return { guia };
-    if (new RegExp(`^hola,?\\s+${guia}\\b`).test(t)) return { guia };
-    if (new RegExp(`^(si,?\\s*)?(con|a)\\s+${guia}\\b`).test(t)) return { guia };
-    if (new RegExp(`\\b(${VERBOS})\\b[^.?!]{0,30}?\\b(con|a)\\s+${guia}\\b`).test(t)) return { guia };
+    const m = t === guia || t === `/${guia}` ? [t] : [
+      `^hola,?\\s+${guia}\\b`,
+      `^${guia}\\s*[,:]`,
+      `^(si,?\\s*)?(con|a)\\s+${guia}\\b`,
+      `\\b(${VERBOS})\\b[^.?!]{0,30}?\\b(con|a)\\s+${guia}\\b`,
+    ].map((r) => t.match(new RegExp(r))).find(Boolean);
+    if (!m) continue;
+    const resto = t.replace(m[0], " ").match(/[a-zñ]+/g) ?? [];
+    // ponytail: 3+ palabras que no son relleno = trae pregunta. Heurística; afinar con casos reales.
+    return { guia, pregunta: resto.filter((w) => !RELLENO.has(w)).length >= 3 };
   }
   if (/^\/?menu$|^cambiar( de guia)?$/.test(t)) return { menu: true };
   return null;
@@ -48,7 +57,7 @@ const OTRA: Record<Guia, { nombre: string; que: string; ejemplo: string }> = {
 export function bloqueCasa(guia: string): string {
   const o = OTRA[guia as Guia];
   if (!o) return "";
-  return `En Silente también está ${o.nombre}, que ${o.que}. La persona se pasa a ${o.nombre} escribiendo su nombre.
-- Si te piden algo que es de ${o.nombre}, no lo hagas tú: cuéntale con calidez que eso lo ve ${o.nombre} y que basta con escribir *${o.nombre}*, u ofrécele seguir contigo.
+  return `En Silente también está ${o.nombre}, que ${o.que}. La persona se pasa a ${o.nombre} escribiendo su nombre, solo o con su pregunta, y la pregunta le llega a ${o.nombre}.
+- Si te piden algo que es de ${o.nombre}, no lo hagas tú: cuéntale con calidez que eso lo ve ${o.nombre} y que basta con escribir *${o.nombre}* seguido de su pregunta (ej.: "${o.nombre}, ¿cómo viene el trabajo?"), u ofrécele seguir contigo.
 - Al cerrar una lectura o un tema, antes de empezar otra tanda de preguntas, ofrece en una frase seguir contigo o conversar con ${o.nombre}. Ejemplo: "${o.ejemplo}". Hazlo una vez por lectura o tema, no en cada mensaje.`;
 }

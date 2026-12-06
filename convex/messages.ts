@@ -184,6 +184,7 @@ export const finishOnboarding = internalMutation({
       birthTime: time,
       astro,
       onboarding: undefined,
+      pendiente: undefined,
       updatedAt: Date.now(),
     });
   },

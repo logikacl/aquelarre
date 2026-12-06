@@ -201,8 +201,16 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre: perfil }: I
   }
   if (pedido && "guia" in pedido && (convo.elegir || pedido.guia !== convo.oracle)) {
     await ctx.scheduler.runAfter(0, internal.ficha.actualizar, { chatId });
-    const c = await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: pedido.guia });
-    await siguientePaso(ctx, c!, chatId, nombre);
+    const c = (await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: pedido.guia }))!;
+    // "Celeste, ¿me va bien en el trabajo?": la pregunta viaja con el cambio. A Luna sin carta
+    // la espera hasta terminar la toma de datos.
+    if (pedido.pregunta && !faltaCarta(c)) {
+      await send(chatId, PASO_A_GUIA[pedido.guia]);
+      await aLaGuia(ctx, chatId, pedido.guia, text);
+      return ok();
+    }
+    if (pedido.pregunta) await ctx.runMutation(internal.messages.guardarPendiente, { chatId, text });
+    await siguientePaso(ctx, c, chatId, nombre);
     return ok();
   }
   if (convo.elegir) {
@@ -247,7 +255,11 @@ const handleMessage = async (ctx: ActionCtx, { chatId, text, nombre: perfil }: I
         ? " (No reconocí tu ciudad, así que aún no calculo el ascendente.)"
         : " (Sin tu hora exacta no puedo calcular el ascendente todavía.)";
     }
-    await send(chatId, `Listo, ${nombre}. ${carta}\n\nCuéntame, ¿qué te trae hoy?`);
+    // Si llegó con una pregunta (al pasarse desde Celeste), Luna la contesta ahora.
+    if (convo.pendiente) {
+      await send(chatId, `Listo, ${nombre}. ${carta}`);
+      await aLaGuia(ctx, chatId, "luna", convo.pendiente);
+    } else await send(chatId, `Listo, ${nombre}. ${carta}\n\nCuéntame, ¿qué te trae hoy?`);
     return ok();
   }
 
