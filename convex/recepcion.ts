@@ -54,10 +54,30 @@ const OTRA: Record<Guia, { nombre: string; que: string; ejemplo: string }> = {
   celeste: { nombre: "Luna", que: "lee la carta astral y el cielo del momento", ejemplo: "¿Te tiro las cartas de nuevo, o prefieres conversar con Luna sobre tu carta astral? 🌙" },
 };
 
-export function bloqueCasa(guia: string): string {
+// `puedePasar`: la guía hace el traspaso ella misma con la marca [PASAR] (beta 2026-12-11:
+// "veamos qué opina Luna" y Celeste le explicaba cómo escribirle en vez de pasarla). Sin
+// carta natal no se puede pasar a Luna (falta la toma de datos): ahí se explica cómo.
+export function bloqueCasa(guia: string, puedePasar = true): string {
   const o = OTRA[guia as Guia];
   if (!o) return "";
-  return `En Silente también está ${o.nombre}, que ${o.que}. La persona se pasa a ${o.nombre} escribiendo su nombre, solo o con su pregunta, y la pregunta le llega a ${o.nombre}.
-- Si te piden algo que es de ${o.nombre}, no lo hagas tú: cuéntale con calidez que eso lo ve ${o.nombre} y que basta con escribir *${o.nombre}* seguido de su pregunta (ej.: "${o.nombre}, ¿cómo viene el trabajo?"), u ofrécele seguir contigo.
+  const pasar = puedePasar
+    ? `- Si te piden algo que es de ${o.nombre}, o la persona acepta o pide conversar con ${o.nombre} (con cualquier palabra: "veamos qué dice ${o.nombre}", "sí, con ${o.nombre}"), no lo hagas tú ni le expliques cómo escribirle: despídete en una frase breve y cálida (ej.: "Te paso con ${o.nombre}, que ella te lo mira.") y termina con la marca [PASAR]. ${o.nombre} recibe lo que conversaron y la saluda retomando el tema. Si no está claro que quiera cambiar, pregúntale.`
+    : `- Si te piden algo que es de ${o.nombre}, no lo hagas tú: cuéntale con calidez que eso lo ve ${o.nombre} y que basta con escribir *${o.nombre}* seguido de su pregunta (ej.: "${o.nombre}, ¿cómo viene el trabajo?"), u ofrécele seguir contigo.`;
+  return `En Silente también está ${o.nombre}, que ${o.que}.
+${pasar}
 - Al cerrar una lectura o un tema, antes de empezar otra tanda de preguntas, ofrece en una frase seguir contigo o conversar con ${o.nombre}. Ejemplo: "${o.ejemplo}". Hazlo una vez por lectura o tema, no en cada mensaje.`;
+}
+
+// La marca de traspaso en la respuesta: lo que va antes es la despedida.
+export function pedidoDePase(texto: string): { despedida: string } | null {
+  const m = texto.match(/\[PASAR[^\]]*\]/i);
+  return m ? { despedida: (texto.slice(0, m.index) + texto.slice(m.index! + m[0].length)).trim() } : null;
+}
+
+// Lo que la guía nueva sabe del traspaso: los últimos mensajes con la anterior.
+export function notaDeTraspaso(de: Guia, msgs: { role: string; content: string }[]): string {
+  const nombre = de === "luna" ? "Luna" : "Celeste";
+  const ultimos = msgs.slice(-4).map((m) => `${m.role === "user" ? "Persona" : nombre}: ${m.content.slice(0, 400)}`).join("\n");
+  return `Viene de conversar con ${nombre}, que te la pasó. Lo último que hablaron:\n${ultimos}\n` +
+    `Salúdala retomando lo que quiere ver contigo, como quien recibe el recado de una colega (ej.: "${nombre} me cuenta que quieres mirar tu fin de año, ¿cierto?").`;
 }

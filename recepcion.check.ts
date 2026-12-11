@@ -1,6 +1,6 @@
 // Qué guía pide un mensaje. Correr: npx tsx recepcion.check.ts
 import assert from "node:assert";
-import { entrada, BOTONES_RECEPCION, bloqueCasa } from "./convex/recepcion.ts";
+import { entrada, BOTONES_RECEPCION, bloqueCasa, pedidoDePase, notaDeTraspaso } from "./convex/recepcion.ts";
 
 // Botones (llegan como su id) y saludos de los enlaces /wa?con=
 assert.deepStrictEqual(entrada("luna"), { guia: "luna", pregunta: false });
@@ -32,3 +32,19 @@ assert.match(bloqueCasa("luna"), /Celeste/);
 assert.doesNotMatch(bloqueCasa("celeste"), /Celeste,/); // habla de la otra, no de sí misma
 
 console.log("recepcion.check.ts OK");
+
+// Traspaso entre guías (beta 2026-12-11: "veamos qué opina Luna").
+assert.deepStrictEqual(pedidoDePase("Te paso con Luna, que ella te lo mira. [PASAR]"), { despedida: "Te paso con Luna, que ella te lo mira." });
+assert.deepStrictEqual(pedidoDePase("[PASAR]"), { despedida: "" });
+assert.strictEqual(pedidoDePase("Seguimos con las cartas."), null);
+assert.match(bloqueCasa("celeste"), /\[PASAR\]/);
+assert.doesNotMatch(bloqueCasa("celeste", false), /\[PASAR\]/);
+const nota = notaDeTraspaso("celeste", [
+  { role: "user", content: "viejo 1" }, { role: "assistant", content: "viejo 2" },
+  { role: "assistant", content: "¿O prefieres conversar con Luna sobre tu fin de año?" },
+  { role: "user", content: "veamos qué opina luna" }, { role: "assistant", content: "Te paso con Luna." },
+]);
+assert.match(nota, /Viene de conversar con Celeste/);
+assert.match(nota, /Persona: veamos qué opina luna/);
+assert.doesNotMatch(nota, /viejo 1/);
+console.log("traspaso ok");

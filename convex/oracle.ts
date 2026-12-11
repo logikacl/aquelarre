@@ -8,7 +8,7 @@ import { cieloDeHoy } from "./astro";
 import { buscarPasajes, bloquePasajes } from "./pasajes";
 import { tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas, leeLaTirada } from "./tarot";
 import { llamarModelo, ErrorLLM, type MensajeLLM } from "./llm";
-import { bloqueCasa } from "./recepcion";
+import { bloqueCasa, pedidoDePase, notaDeTraspaso, PASO_A_GUIA, type Guia } from "./recepcion";
 import { esApuro, notaDePausa } from "./turno";
 import { fichaConFecha } from "./fichaRules";
 
@@ -16,13 +16,14 @@ import { fichaConFecha } from "./fichaRules";
 // `saludo` (primer nombre, o ""): la persona acaba de pasar a esta guía y ella la saluda.
 export const respond = internalAction({
   // `enEspera`: responde mensajes que llegaron mientras se generaba la respuesta anterior.
-  args: { chatId: v.number(), saludo: v.optional(v.string()), enEspera: v.optional(v.boolean()) },
-  handler: async (ctx, { chatId, saludo, enEspera }) => {
+  // `traspaso`: la otra guía se la pasó (notaDeTraspaso); va con `saludo`.
+  args: { chatId: v.number(), saludo: v.optional(v.string()), enEspera: v.optional(v.boolean()), traspaso: v.optional(v.string()) },
+  handler: async (ctx, { chatId, saludo, enEspera, traspaso }) => {
     // Si la respuesta falla, cuenta desde que empezó: solo se reintenta si la persona escribe
     // algo nuevo (con el LLM caído, reintentar lo viejo sería un bucle).
     let respondidoHasta = Date.now();
     try {
-      respondidoHasta = await responder(ctx, chatId, saludo, enEspera);
+      respondidoHasta = await responder(ctx, chatId, saludo, enEspera, traspaso);
     } finally {
       // Lo que la persona escribió mientras se respondía se responde ahora, en una sola vuelta.
       if (await ctx.runMutation(internal.messages.soltarTurno, { chatId, desde: respondidoHasta })) {
@@ -34,7 +35,7 @@ export const respond = internalAction({
 
 // Genera y envía la respuesta. Devuelve el _creationTime del último mensaje de la persona que
 // tuvo en cuenta (para saber si llegaron otros mientras tanto).
-async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspera?: boolean): Promise<number> {
+async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspera?: boolean, traspaso?: string): Promise<number> {
   const convo = await ctx.runQuery(internal.messages.getConversation, { chatId });
   const slug = convo?.oracle ?? DEFAULT_ORACLE;
   const history = await ctx.runQuery(internal.messages.recentMessages, { chatId, oracle: slug });
@@ -59,9 +60,10 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
     conversacion.push({
       role: "user",
       content: `[Indicación interna, no es un mensaje de la persona] Acaba de pasar a conversar contigo en Silente. ` +
+        (traspaso ? `${traspaso} Dos o tres frases, sin tirar cartas todavía.` :
         (saludo ? `Empieza con "Hola ${saludo}," (o con su nombre completo si lo conoces por lo que sabes de ella), ` : "Salúdala, ") +
         `preséntate en una frase y pregunta qué te trae hoy. ` +
-        `Si por lo que sabes de ella hay un tema abierto, puedes mencionarlo. Dos o tres frases, sin tirar cartas todavía.`,
+        `Si por lo que sabes de ella hay un tema abierto, puedes mencionarlo. Dos o tres frases, sin tirar cartas todavía.`),
     });
   }
 
@@ -81,7 +83,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   // Tirada cuya lectura se marca entregada una vez enviada la respuesta.
   let tiradaLeida: string | undefined;
   if (slug === "celeste") {
-    const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${REGLA_ESCUCHA}\n\n${bloqueCasa("celeste")}`;
+    const base = `${oracle?.system ?? CELESTE_SYSTEM}\n\n${REGLA_ESCUCHA}\n\n${bloqueCasa("celeste", !!convo?.astro)}`;
     // Lee la tirada sobre la mesa; si la vuelta no nombra sus cartas, se reintenta una vez.
     const leer = async (tirada: string) => {
       conversacion.push({ role: "user", content: "[Indicación interna, no es un mensaje de la persona] Las cartas ya están sobre la mesa. Léelas ahora sobre la pregunta." });
@@ -171,9 +173,23 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
     console.log(`[respond] descartada: cambió de guía (${slug} → ${ahora?.elegir ? "recepción" : ahora?.oracle})`);
     return ultimoMsg?._creationTime ?? Date.now();
   }
+  const pase = saludo === undefined ? pedidoDePase(reply) : null;
+  const otra: Guia = slug === "luna" ? "celeste" : "luna";
+  if (pase) reply = pase.despedida || PASO_A_GUIA[otra];
   await ctx.runMutation(internal.messages.addMessage, {
     chatId, oracle: slug, role: "assistant", content: reply, tras: ultimoMsg?._creationTime,
   });
+  if (pase && (otra === "celeste" || convo?.astro)) {
+    // ponytail: la guía nueva arranca sin tomar el turno (lo suelta este respond al terminar);
+    // un mensaje justo en ese instante podría responderse en paralelo.
+    await sendTrozos(chatId, reply);
+    await ctx.scheduler.runAfter(0, internal.ficha.actualizar, { chatId });
+    await ctx.runMutation(internal.messages.elegirGuia, { chatId, guia: otra });
+    await ctx.scheduler.runAfter(0, internal.oracle.respond, {
+      chatId, saludo: "", traspaso: notaDeTraspaso(slug as Guia, [...conversacion.filter((m) => !m.content.startsWith("[Indicación interna")), { role: "assistant", content: reply }]),
+    });
+    return ultimoMsg?._creationTime ?? Date.now();
+  }
   try {
     await sendTrozos(chatId, reply);
     if (tiradaLeida) await ctx.runMutation(internal.messages.guardarTirada, { chatId, tirada: tiradaLeida, leida: true });
