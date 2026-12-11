@@ -1,8 +1,8 @@
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { buildSystemPrompt, buildCelestePrompt, DEFAULT_ORACLE, FALLBACK_SYSTEM, CELESTE_SYSTEM, REGLA_ESCUCHA } from "./personas";
-import { bloqueCielo, bloqueCasas } from "./cielo";
+import { buildSystemPrompt, buildCelestePrompt, DEFAULT_ORACLE, FALLBACK_SYSTEM, CELESTE_SYSTEM, REGLA_FUENTES, REGLA_ESCUCHA } from "./personas";
+import { bloqueCielo, bloqueCasas, bloqueAspectos } from "./cielo";
 import { send, sendTrozos } from "./send";
 import { cieloDeHoy } from "./astro";
 import { buscarPasajes, bloquePasajes } from "./pasajes";
@@ -149,11 +149,12 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
         console.log(`[rag] sin pasajes: ${e}`);
       }
     }
-    const system = buildSystemPrompt(`${oracle?.system ?? FALLBACK_SYSTEM}\n\n${REGLA_ESCUCHA}\n\n${bloqueCasa("luna")}`, convo ?? undefined,
+    const system = buildSystemPrompt(`${oracle?.system ?? FALLBACK_SYSTEM}\n\n${REGLA_FUENTES}\n\n${REGLA_ESCUCHA}\n\n${bloqueCasa("luna")}`, convo ?? undefined,
       bloqueCielo(cielo),
       bloqueCasas(convo?.astro?.asc, cielo),
       pasajes,
       convo?.ficha,
+      bloqueAspectos(convo?.astro ? convo.birthDate : undefined, convo?.birthTime),
     );
     reply = await llamar(system, 800);
   }

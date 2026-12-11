@@ -153,3 +153,25 @@ export function natalChart(
   if (timeHHMM && coords) carta.asc = signo(ascendant(utc, coords.lat, coords.lon));
   return carta;
 }
+
+// ─── Longitudes en grados (para aspectos) ────────────────────────────────────
+// Las claves calzan con `planeta`/`planetaNatal` del corpus transito_aspecto.
+export const PLANETAS = {
+  mercurio: Body.Mercury, venus: Body.Venus, marte: Body.Mars, ...LENTOS,
+} as const;
+
+// Grados natales, recalculados al vuelo desde la fecha guardada (no se persiste nada nuevo).
+// Sin hora se usa mediodía: sirve para el Sol y los planetas (se mueven <1,5°/día), no para la
+// Luna (13°/día, ±6,5°), así que sin hora la Luna natal queda fuera.
+export function natalLons(dateIso: string, timeHHMM: string | null): Record<string, number> {
+  const utc = zonedToUtc(dateIso, timeHHMM ?? "12:00");
+  const lons: Record<string, number> = { sol: sunLon(utc) };
+  if (timeHHMM) lons.luna = moonLon(utc);
+  for (const [p, body] of Object.entries(PLANETAS)) lons[p] = planetLon(body, utc);
+  return lons;
+}
+
+// Grados de hoy de los cinco lentos (los únicos en tránsito que cubre el corpus).
+export function lentosLons(date = new Date()): Record<string, number> {
+  return Object.fromEntries(Object.entries(LENTOS).map(([p, body]) => [p, planetLon(body, date)]));
+}

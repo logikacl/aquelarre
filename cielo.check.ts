@@ -82,3 +82,25 @@ assert.strictEqual(casas.split("\n").filter((l) => l.startsWith("- ")).length, 2
 assert.match(casas, /Saturno transitando su casa 1:|Plutón transitando su casa 11:|Júpiter transitando su casa 5:/);
 
 console.log(`cielo.check.ts OK · ${bloque.length} caracteres, ${lineas.length} líneas`);
+
+// ── Aspectos con la carta natal ─────────────────────────────────────────────
+// Beta 2026-12-03: Luna dijo "Júpiter justo encima de tu Luna" sin tener grados. El bloque tiene
+// que listar solo aspectos reales y siempre llevar la regla que prohíbe inventar otros.
+{
+  const { bloqueAspectos } = await import("./convex/cielo.ts");
+  const hoy = new Date("2026-12-03T15:00:00Z");
+  assert.strictEqual(bloqueAspectos(undefined, null, hoy), "", "sin fecha de nacimiento no hay bloque");
+  // Nacida hoy: cada lento está en conjunción exacta consigo mismo.
+  const mismoDia = bloqueAspectos("2026-12-03", "12:00", hoy);
+  assert.match(mismoDia, /Júpiter en conjunción con su Júpiter natal \(orbe 0,\d°\)/);
+  assert.match(mismoDia, /si no están, no existen/);
+  // Sin hora: la Luna natal no entra y se avisa.
+  const sinHora = bloqueAspectos("2026-12-03", null, hoy);
+  assert.doesNotMatch(sinHora, /con su Luna natal/);
+  assert.match(sinHora, /no se conoce el grado de su Luna natal/);
+  // Toda línea respeta el orbe.
+  for (const m of bloqueAspectos("1985-07-20", "08:15", hoy).matchAll(/orbe (\d+),(\d)°\)/g))
+    assert.ok(Number(`${m[1]}.${m[2]}`) <= 3, `orbe fuera de rango: ${m[0]}`);
+  console.log(bloqueAspectos("1985-07-20", "08:15", hoy).slice(0, 500));
+}
+console.log("aspectos OK");

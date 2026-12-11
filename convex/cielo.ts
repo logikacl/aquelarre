@@ -1,17 +1,18 @@
 // Cruza el cielo calculado (astro.ts) con el corpus de interpretaciones y arma el
 // bloque de texto que se le adjunta al system prompt del oráculo.
 //
-// Solo usa las tres categorías que NO dependen de la carta natal: son cielo
+// bloqueCielo usa las tres categorías que NO dependen de la carta natal: son cielo
 // compartido, iguales para todo consultante, así que funcionan aunque la persona
-// no haya dado hora de nacimiento. `transito_casa` y `transito_aspecto` esperan a
-// que astro.ts calcule casas y longitudes natales en grados.
+// no haya dado hora de nacimiento. `transito_casa` va en bloqueCasas y `transito_aspecto`
+// en bloqueAspectos (grados natales recalculados desde la fecha de nacimiento).
 //
 // El lookup es un índice determinista, no búsqueda semántica: sin embeddings.
-import { cieloDeHoy, SIGNOS, type Cielo } from "./astro";
+import { cieloDeHoy, SIGNOS, natalLons, lentosLons, type Cielo } from "./astro";
 import fasesCorpus from "./corpus/fase_lunar.json";
 import signosCorpus from "./corpus/planeta_signo.json";
 import retrosCorpus from "./corpus/retrogrado.json";
 import casasCorpus from "./corpus/transito_casa.json";
+import aspectosCorpus from "./corpus/transito_aspecto.json";
 
 // De cada registro se toma un solo campo, el más útil para una consulta personal:
 // la fase aporta qué momento del ciclo es (`energia`), el planeta en signo aporta
@@ -27,7 +28,7 @@ const retro = (planeta: string) =>
   retrosCorpus.find((r) => r.planeta === planeta)?.revisa;
 
 const NOMBRE: Record<string, string> = {
-  mercurio: "Mercurio", venus: "Venus", marte: "Marte", jupiter: "Júpiter",
+  sol: "Sol", luna: "Luna", mercurio: "Mercurio", venus: "Venus", marte: "Marte", jupiter: "Júpiter",
   saturno: "Saturno", urano: "Urano", neptuno: "Neptuno", pluton: "Plutón",
 };
 
@@ -89,4 +90,42 @@ export function bloqueCasas(asc: string | undefined, cielo: Cielo = cieloDeHoy()
     "Trasfondo para tu lectura — úsalo si viene al caso, nunca lo recites ni lo enumeres:",
     ...lineas,
   ].join("\n");
+}
+
+// Aspectos reales (con orbe) entre los lentos de hoy y la carta natal en grados. Existe porque
+// con solo signos Luna inventaba conjunciones ("Júpiter justo encima de tu Luna", beta 2026-12-03):
+// el bloque lista los aspectos que hay y le prohíbe nombrar otros. Sin datos de nacimiento, "".
+// ponytail: orbe fijo de 3° para todo; afinar por planeta/aspecto si la lectura lo pide.
+const ORBE = 3;
+const ANGULOS = [
+  { grados: 0, nombre: "conjunción", tipo: "conjuncion" },
+  { grados: 60, nombre: "sextil", tipo: "armonico" },
+  { grados: 90, nombre: "cuadratura", tipo: "tenso" },
+  { grados: 120, nombre: "trígono", tipo: "armonico" },
+  { grados: 180, nombre: "oposición", tipo: "tenso" },
+] as const;
+
+export function bloqueAspectos(
+  birthDate: string | undefined, birthTime: string | null | undefined, date = new Date(),
+): string {
+  if (!birthDate) return "";
+  const natal = natalLons(birthDate, birthTime ?? null);
+  const hoy = lentosLons(date);
+  const lineas: string[] = [];
+  for (const [planeta, lon] of Object.entries(hoy)) {
+    for (const [punto, lonNatal] of Object.entries(natal)) {
+      const sep = Math.abs(((lon - lonNatal + 540) % 360) - 180); // 0..180
+      for (const a of ANGULOS) {
+        const orbe = Math.abs(sep - a.grados);
+        if (orbe > ORBE) continue;
+        const texto = aspectosCorpus.find((r) => r.planeta === planeta && r.planetaNatal === punto && r.aspecto === a.tipo)?.manifestacion;
+        lineas.push(`- ${NOMBRE[planeta]} en ${a.nombre} con su ${NOMBRE[punto]} natal (orbe ${orbe.toFixed(1).replace(".", ",")}°)${texto ? `: ${texto}` : ""}`);
+      }
+    }
+  }
+  const regla = "Solo puedes nombrar conjunciones u otros aspectos entre el cielo y su carta si están en esta lista; " +
+    "si no están, no existen: habla por signo (\"Júpiter pasa por tu signo lunar\"), nunca de cercanía o exactitud." +
+    (birthTime ? "" : " Sin hora de nacimiento no se conoce el grado de su Luna natal: no le atribuyas aspectos.");
+  if (!lineas.length) return `Aspectos del cielo de hoy con su carta (orbe ${ORBE}°): ninguno. ${regla}`;
+  return [`Aspectos del cielo de hoy con su carta (calculados, orbe ${ORBE}°). ${regla}`, ...lineas].join("\n");
 }

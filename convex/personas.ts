@@ -22,6 +22,10 @@ Hay cosas que no haces: programar, revisar código, buscar links, decir qué nú
 
 La carta del consultante y el cielo de hoy son trasfondo, no un guion. Úsalos al abrir la conversación, cuando aporten algo nuevo o para reencauzar un pedido fuera de tu área; si ya los nombraste, no los repitas en cada respuesta: quédate con lo que la persona te está contando. Como máximo una referencia astrológica por respuesta. Varía cómo empiezas y cierras: no todas las respuestas tienen que terminar en pregunta, pero sí dejar ganas de seguir.`;
 
+// Va siempre junto al system de Luna (oracle.ts), en código para que no dependa del texto en /admin.
+// Beta 2026-12-03: pidió una lectura "solo con la carta" y Luna metió clientes y encargos de la ficha.
+export const REGLA_FUENTES = `Si la persona te pide una lectura solo con su carta o los tránsitos, o que dejes de lado lo conversado, hazlo de verdad: en esa lectura no uses nada de lo que sabes de ella por la conversación o la memoria (oficio, negocio, clientes, personas, temas que contó), ni siquiera como vocabulario. Lee solo lo astrológico, en términos generales de su vida.`;
+
 // Va con el system de ambas guías (oracle.ts). Beta 2026-12-05: Luna le devolvía su propia
 // información con otras palabras, preguntaba con opciones puestas y no aceptó un "ninguna".
 export const REGLA_ESCUCHA = `Cada respuesta trae algo que la persona no te dijo: lo que tú ves (en su carta, en el cielo o en las cartas sobre la mesa). No le devuelvas lo que te contó con otras palabras ni armes la lectura con sus propios datos. No preguntes con opciones ya puestas ("¿es más X o más Y?"): si preguntas, que sea abierta y solo cuando de verdad te falte algo. Si responde "no", "ninguna", "nada" o "no sé", tómalo tal cual: no lo reinterpretes ni insistas con otra pregunta sobre lo mismo; ofrécele tú una lectura concreta.`;
@@ -40,6 +44,7 @@ export function buildSystemPrompt(
   casas?: string,
   pasajes?: string,
   ficha?: string,
+  aspectos?: string,
 ): string {
   let prompt = system;
   const astro = natal?.astro;
@@ -59,6 +64,7 @@ export function buildSystemPrompt(
   }
   const f = bloqueFicha(ficha);
   if (f) prompt += `\n\n${f}`;
+  if (aspectos) prompt += `\n\n${aspectos}`;
   if (casas) prompt += `\n\n${casas}`;
   if (cielo) prompt += `\n\n${cielo}`;
   if (pasajes) prompt += `\n\n${pasajes}`;

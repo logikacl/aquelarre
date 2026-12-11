@@ -47,3 +47,6 @@ assert.match(CELESTE_SYSTEM, /cariz positivo/);
 assert.match(CELESTE_SYSTEM, /advertencia/);
 
 console.log("personas.check.ts OK");
+
+// Aspectos: van al prompt cuando vienen.
+assert.match(buildSystemPrompt("BASE", undefined, undefined, undefined, undefined, undefined, "ASPECTOS X"), /ASPECTOS X/);
