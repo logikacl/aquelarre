@@ -25,3 +25,10 @@ assert.match(bloqueFicha("- Se llama Carla."), /Se llama Carla/);
 for (const regla of ["apellido", "empresa", "nombre de pila"]) assert.match(PROMPT_FICHA, new RegExp(regla, "i"), regla);
 
 console.log("ficha.check.ts OK");
+
+import { fichaConFecha } from "./convex/fichaRules.ts";
+const D = 86_400_000, AHORA = Date.UTC(2026, 11, 11, 15);
+assert.strictEqual(fichaConFecha(undefined, AHORA - 9 * D, AHORA), undefined);
+assert.strictEqual(fichaConFecha("- Hoy tiene reunión.", AHORA - 3_600_000, AHORA), "- Hoy tiene reunión.");
+assert.match(fichaConFecha("- Hoy tiene reunión.", AHORA - 10 * D, AHORA)!, /^\(Resume lo conversado hasta el 1 de diciembre, hace 10 días\.[\s\S]*\n- Hoy tiene reunión\.$/);
+console.log("fichaConFecha ok");

@@ -31,3 +31,13 @@ export function bloqueFicha(ficha?: string): string {
   if (!ficha?.trim()) return "";
   return `Lo que ya sabes de esta persona por conversaciones anteriores en Silente (con Luna o con Celeste). Úsalo con naturalidad y no vuelvas a preguntar lo que ya contó; no lo recites ni menciones que tienes una ficha:\n${ficha.trim()}`;
 }
+
+// La ficha con la fecha de lo último que resume. Las fichas viejas dicen "Hoy tiene una
+// reunión" sin fecha y las guías lo ofrecían 10 días después como pendiente (2026-12-11).
+export function fichaConFecha(ficha: string | undefined, hasta: number | undefined, ahora = Date.now()): string | undefined {
+  if (!ficha?.trim() || !hasta) return ficha;
+  const dias = Math.floor((ahora - hasta) / 86_400_000);
+  if (dias < 1) return ficha;
+  const fecha = new Date(hasta).toLocaleDateString("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "long" });
+  return `(Resume lo conversado hasta el ${fecha}, hace ${dias === 1 ? "1 día" : `${dias} días`}. Donde dice "hoy", "esta tarde" o "esta semana" se refiere a esos días y ya pasó: no lo ofrezcas como algo pendiente ni lo retomes como si siguiera abierto. Si viene al caso, pregunta cómo le fue.)\n${ficha.trim()}`;
+}

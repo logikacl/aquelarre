@@ -10,6 +10,7 @@ import { tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas, leeL
 import { llamarModelo, ErrorLLM, type MensajeLLM } from "./llm";
 import { bloqueCasa } from "./recepcion";
 import { esApuro, notaDePausa } from "./turno";
+import { fichaConFecha } from "./fichaRules";
 
 // Responde con la guía de la conversación: Luna (carta natal + cielo) o Celeste (tarot).
 // `saludo` (primer nombre, o ""): la persona acaba de pasar a esta guía y ella la saluda.
@@ -38,6 +39,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   const slug = convo?.oracle ?? DEFAULT_ORACLE;
   const history = await ctx.runQuery(internal.messages.recentMessages, { chatId, oracle: slug });
   const oracle = await ctx.runQuery(internal.oracles.getBySlug, { slug });
+  const ficha = fichaConFecha(convo?.ficha, convo?.fichaHasta);
   const ultimoMsg = history.findLast((m) => m.role === "user");
   const ultimo = ultimoMsg?.content;
   const conversacion: MensajeLLM[] = history.map((m) => ({ role: m.role, content: m.content }));
@@ -86,7 +88,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
       let r = "";
       for (let i = 0; i < 2 && !leeLaTirada(r, tirada); i++) {
         if (i) console.log("[celeste] la vuelta no leyó la tirada: reintento");
-        r = (await llamar(buildCelestePrompt(base, tirada, convo?.ficha), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
+        r = (await llamar(buildCelestePrompt(base, tirada, ficha), 2500)).replace(/\[TIRAR[^\]]*\]/gi, "").trim();
       }
       if (leeLaTirada(r, tirada)) tiradaLeida = tirada;
       return r;
@@ -105,7 +107,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
             "Tira solo si traen una pregunta nueva de otro tema.",
         });
       }
-      reply = await llamar(buildCelestePrompt(base, convo?.tirada, convo?.ficha), 2500);
+      reply = await llamar(buildCelestePrompt(base, convo?.tirada, ficha), 2500);
       // Si nombró cartas que nadie sacó, se descarta esa lectura y se hace una tirada real.
       const inventadas = saludo !== undefined ? [] : cartasInventadas(reply, convo?.tirada);
       if (inventadas.length) console.log(`[celeste] leyó cartas sin tirada (${inventadas.join(", ")}): se saca una real`);
@@ -157,7 +159,7 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
       bloqueCielo(cielo),
       bloqueCasas(convo?.astro?.asc, cielo),
       pasajes,
-      convo?.ficha,
+      ficha,
       bloqueAspectos(convo?.astro ? convo.birthDate : undefined, convo?.birthTime),
     );
     reply = await llamar(system, 800);
