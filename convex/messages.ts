@@ -288,3 +288,17 @@ export const migrarMensajesLuna = internalMutation({
     return sinGuia.length;
   },
 });
+
+// Borra mensajes sueltos de un chat (respuestas malas que la guía copiaría al seguir).
+// npx convex run messages:borrarMensajes '{"chatId":…,"ids":["…"]}' --prod
+export const borrarMensajes = internalMutation({
+  args: { chatId: v.number(), ids: v.array(v.id("messages")) },
+  handler: async (ctx, { chatId, ids }) => {
+    for (const id of ids) {
+      const m = await ctx.db.get(id);
+      if (m?.chatId !== chatId) throw new Error(`${id} no es de ${chatId}`);
+      await ctx.db.delete(id);
+    }
+    return ids.length;
+  },
+});
