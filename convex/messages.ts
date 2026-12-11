@@ -97,8 +97,12 @@ export const soltarTurno = internalMutation({
   args: { chatId: v.number(), desde: v.number() },
   handler: async (ctx, { chatId, desde }) => {
     const convo = await ensure(ctx, chatId);
+    // Solo la guía activa: `desde` viene del historial de esa guía. Contar mensajes de la otra
+    // dejó a Luna en bucle el 2026-12-11 (Esteban pasó de Celeste a Luna: el mensaje de Celeste
+    // era "más nuevo" que el último suyo con Luna, de días atrás, y nunca dejaba de serlo).
     const nuevos = await ctx.db.query("messages").withIndex("by_chat", (q) => q.eq("chatId", chatId))
-      .filter((q) => q.and(q.gt(q.field("_creationTime"), desde), q.eq(q.field("role"), "user"))).first();
+      .filter((q) => q.and(q.gt(q.field("_creationTime"), desde), q.eq(q.field("role"), "user"),
+        q.eq(q.field("oracle"), convo.oracle ?? DEFAULT_ORACLE))).first();
     await ctx.db.patch(convo._id, { respondiendoDesde: nuevos ? Date.now() : undefined });
     return nuevos !== null;
   },

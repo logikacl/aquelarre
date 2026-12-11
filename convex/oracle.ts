@@ -9,7 +9,7 @@ import { buscarPasajes, bloquePasajes } from "./pasajes";
 import { tirar, describirTirada, pedidoDeTirada, leyenda, cartasInventadas, leeLaTirada } from "./tarot";
 import { llamarModelo, ErrorLLM, type MensajeLLM } from "./llm";
 import { bloqueCasa } from "./recepcion";
-import { esApuro } from "./turno";
+import { esApuro, notaDePausa } from "./turno";
 
 // Responde con la guía de la conversación: Luna (carta natal + cielo) o Celeste (tarot).
 // `saludo` (primer nombre, o ""): la persona acaba de pasar a esta guía y ella la saluda.
@@ -45,6 +45,9 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
   // Salvo que haya una tirada sin leer: entonces la respuesta es esa lectura.
   const sinResponder = history.slice(history.findLastIndex((m) => m.role === "assistant") + 1);
   const tiradaPendiente = slug === "celeste" && !!convo?.tirada && convo.tiradaLeida === false;
+  // Nada sin responder: llamar al modelo con el historial terminado en su propia respuesta lo
+  // hace inventar turnos del usuario y soltar texto interno (chino, <ds_safety>).
+  if (enEspera && !tiradaPendiente && !sinResponder.length) return ultimoMsg?._creationTime ?? Date.now();
   if (enEspera && !tiradaPendiente && sinResponder.length && sinResponder.every((m) => esApuro(m.content))) {
     console.log(`[respond] apuro durante la espera (${sinResponder.length}): sin respuesta`);
     return ultimoMsg?._creationTime ?? Date.now();
@@ -62,7 +65,8 @@ async function responder(ctx: ActionCtx, chatId: number, saludo?: string, enEspe
 
   const llamar = async (system: string, maxTokens: number) => {
     try {
-      return await llamarModelo([{ role: "system", content: system }, ...conversacion], maxTokens);
+      const pausa = notaDePausa(history);
+      return await llamarModelo([{ role: "system", content: pausa ? `${system}\n\n${pausa}` : system }, ...conversacion], maxTokens);
     } catch (e) {
       const key = e instanceof ErrorLLM ? `fireworks ${e.status}` : "fireworks red";
       await ctx.scheduler.runAfter(0, internal.monitor.avisar, { key, texto: String(e instanceof Error ? e.message : e) });

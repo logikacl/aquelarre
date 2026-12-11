@@ -10,6 +10,7 @@ Recibes la ficha actual y una conversación nueva. Devuelve la ficha actualizada
 - Hechos de su vida que contó y siguen vigentes (trabajo, relaciones, familia, decisiones pendientes), sin detalles de más.
 - Temas que ha consultado y, en una línea, lo esencial de la última lectura de cada guía.
 - Quita lo que ya no aplica según lo nuevo.
+- Nunca "hoy", "mañana", "esta tarde" ni "esta semana": la ficha se lee días después. Escribe la fecha ("el 2 de diciembre tenía una reunión de trabajo"); cada mensaje trae la suya entre corchetes. Lo puntual que ya pasó hace más de una semana, quítalo.
 
 Nunca incluyas apellidos, nombres de empresas, instituciones o marcas, direcciones, teléfonos, correos, RUT ni otros identificadores: escribe "su jefe", "una empresa de retail", "su expareja". Mal: "Carla Pérez", "trabaja en Falabella". Bien: "Carla", "trabaja en una empresa de retail". Nada de diagnósticos ni de lo que piensas de la persona: solo lo que ella contó. Devuelve solo la ficha, sin títulos ni comentarios.`;
 

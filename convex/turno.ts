@@ -26,3 +26,14 @@ export function ordenarTurnos<T extends Turno>(msgs: T[]): T[] {
 const APURO = /^(?:(?:hola+|alo+|al[oó]|oye|hey|ya|y|dime|dimelo|dimeloo+|te pregunte|respondeme|responde|estas ahi|sigues ahi|porfa|plis|please|celeste|luna)\s*)*$/;
 export const esApuro = (texto: string) =>
   APURO.test(texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[¿?¡!.,…\s]+/g, " ").trim());
+
+// El historial llega al modelo sin fechas: tras días sin hablar, Celeste ofrecía "las cartas de tu
+// reunión de hoy" de una reunión de hace 2 días (2026-12-11). Con más de 12 h de pausa se le avisa.
+export function notaDePausa(msgs: { role: string; _creationTime: number }[], ahora = Date.now()): string {
+  const ultimo = msgs.findLast((m) => m.role === "assistant");
+  const horas = ultimo ? (ahora - ultimo._creationTime) / 3_600_000 : 0;
+  if (horas < 12) return "";
+  const hoy = new Date(ahora).toLocaleDateString("es-CL", { timeZone: "America/Santiago", weekday: "long", day: "numeric", month: "long" });
+  const hace = horas < 36 ? "ayer" : `hace ${Math.round(horas / 24)} días`;
+  return `Hoy es ${hoy}. La conversación anterior fue ${hace}: lo que entonces era "hoy", "esta tarde" o "esta semana" (en la conversación o en lo que sabes de la persona) ya pasó. No lo traigas como si fuera de hoy ni ofrezcas seguir con esas cartas; si lo mencionas, pregunta cómo le fue.`;
+}

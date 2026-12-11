@@ -27,3 +27,11 @@ console.log("turno.check.ts OK");
   for (const s of ["?", "??", "hola??", "Dímelo", "te pregunté", "Te pregunte!!", "holaaa", "y?", "Celeste?", "estás ahí?", "..."]) assert.ok(esApuro(s), s);
   for (const s of ["y en el amor?", "no entiendo la primera carta", "y la salud como la ves", "sí", "gracias", "dime qué significa la torre"]) assert.ok(!esApuro(s), s);
 }
+
+import { notaDePausa } from "./convex/turno.ts";
+const H = 3_600_000, T = Date.UTC(2026, 11, 11, 15);
+assert.equal(notaDePausa([{ role: "assistant", _creationTime: T - 2 * H }], T), "");
+assert.match(notaDePausa([{ role: "assistant", _creationTime: T - 48 * H }, { role: "user", _creationTime: T }], T), /^Hoy es viernes, 11 de diciembre\. La conversación anterior fue hace 2 días/);
+assert.match(notaDePausa([{ role: "assistant", _creationTime: T - 20 * H }], T), /fue ayer/);
+assert.equal(notaDePausa([], T), "");
+console.log("pausa ok");

@@ -27,6 +27,8 @@ export class ErrorLLM extends Error {
 // y la línea "[Request interrupted by user]".
 export const limpiarRespuesta = (s: string) =>
   s.replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/^[\s\S]*<\/think>/i, "") // razonamiento sin <think> de apertura
+    .replace(/^[\s\S]*<\/ds_safety>\s*(Safe|Unsafe)?/i, "") // clasificador de seguridad de DeepSeek
     .replace(/<budget[^>]*>[\s\S]*?<\/budget[^>]*>/gi, "")
     .replace(/^\[Request interrupted[^\]]*\]\s*$/gim, "")
     .trim();
