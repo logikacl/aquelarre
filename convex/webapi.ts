@@ -189,3 +189,23 @@ export const reconciliarPendientes = internalAction({
     }
   },
 });
+
+// Betatesters (2026-12-10): corta el cobro en Reveniu a todas las activas sin quitarles el
+// acceso. Primero marca (para que el webhook de la baja se ignore), después da de baja.
+// `disable/` es idempotente: correrla dos veces no hace daño.
+// npx convex run webapi:cortesiaBeta --prod
+export const cortesiaBeta = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    const ids = await ctx.runMutation(internal.subscriptions.marcarCortesia, {});
+    const fallos: string[] = [];
+    for (const id of ids) {
+      try {
+        await disable(id);
+      } catch (e) {
+        fallos.push(`${id}: ${String(e).slice(0, 200)}`);
+      }
+    }
+    return { total: ids.length, fallos };
+  },
+});

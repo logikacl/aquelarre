@@ -95,6 +95,9 @@ export default defineSchema({
     linkToken: v.optional(v.string()),
     // Slug del plan contratado. Ausente = plan por defecto (suscripciones previas a los planes).
     plan: v.optional(v.string()),
+    // Acceso sin cobro (betatesters, 2026-12-10): ya dada de baja en Reveniu, sigue activa
+    // aquí. Los webhooks de Reveniu no mueven su estado; un checkout nuevo lo quita.
+    cortesia: v.optional(v.boolean()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

@@ -112,7 +112,7 @@ export const createPending = internalMutation({
       .unique();
     const linkToken = newLinkToken();
     if (existing) {
-      await ctx.db.patch(existing._id, { status: "pending", plan, linkToken, updatedAt: now() });
+      await ctx.db.patch(existing._id, { status: "pending", plan, linkToken, cortesia: undefined, updatedAt: now() });
       if (existing.status !== "pending") await logEvent(ctx, email, "pending");
       return { id: existing._id, linkToken };
     }
@@ -163,6 +163,8 @@ export const applyReveniuEvent = internalMutation({
       if (id) sub = await ctx.db.get(id);
     }
     if (!sub) return false;
+    // Cortesía: la baja en Reveniu la hicimos nosotros; su webhook no le quita el acceso.
+    if (sub.cortesia) return true;
 
     const status = nextStatus(event, sub.status);
     if (status === null) return true; // evento conocido que no mueve el estado
@@ -186,6 +188,19 @@ export const pendientesRecientes = internalQuery({
       .query("subscriptions")
       .filter((q) => q.and(q.eq(q.field("status"), "pending"), q.gt(q.field("createdAt"), desde)))
       .collect();
+    return subs.flatMap((s) => (s.reveniuId ? [s.reveniuId] : []));
+  },
+});
+
+// Marca como cortesía todas las activas y devuelve sus ids de Reveniu (ver cortesiaBeta).
+export const marcarCortesia = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const subs = await ctx.db
+      .query("subscriptions")
+      .filter((q) => q.eq(q.field("status"), "active"))
+      .collect();
+    for (const s of subs) await ctx.db.patch(s._id, { cortesia: true, updatedAt: now() });
     return subs.flatMap((s) => (s.reveniuId ? [s.reveniuId] : []));
   },
 });
