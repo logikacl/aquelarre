@@ -1,7 +1,7 @@
 // Check del monitoreo de costos. Correr: npx tsx monitor.check.ts
 import assert from "node:assert";
 import {
-  evaluar, costoFireworks, proyectar, parsePrecio, PRECIO_DEFAULT, debeAvisar, SILENCIO_MS, DIAS_STOCK,
+  evaluar, costoFireworks, proyectar, parsePrecio, PRECIO_DEFAULT, debeAvisar, SILENCIO_MS, DIAS_STOCK, tramos, DIAS_TRAMO,
   type Fireworks,
 } from "./convex/monitorRules.ts";
 
@@ -28,6 +28,18 @@ cerca(costoFireworks({ serverlessCosts: [{ promptTokens: "1000000", cachedPrompt
 assert.deepStrictEqual(parsePrecio("0.5,0.01,2"), { in: 0.5, cached: 0.01, out: 2 });
 assert.deepStrictEqual(parsePrecio("basura"), PRECIO_DEFAULT);
 assert.deepStrictEqual(parsePrecio(undefined), PRECIO_DEFAULT);
+
+// Tramos: cubren todo sin huecos, ninguno supera DIAS_TRAMO y los cortes caen a medianoche UTC.
+const DIA = 24 * 3600 * 1000;
+const [ini, fin] = [Date.parse("2026-11-26T14:31:29Z"), Date.parse("2026-12-27T17:48:05Z")];
+const ts = tramos(ini, fin);
+assert.strictEqual(ts[0][0], ini);
+assert.strictEqual(ts.at(-1)![1], fin);
+ts.forEach(([a, b], i) => {
+  assert.ok(b > a && b - a <= DIAS_TRAMO * DIA);
+  if (i) assert.ok(a === ts[i - 1][1] && a % DIA === 0);
+});
+assert.deepStrictEqual(tramos(fin, fin), []);
 
 // Proyección: el stock se mide contra el peor día, no el promedio.
 const p = proyectar({ a: 1, b: 3 }, 6);

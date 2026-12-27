@@ -76,6 +76,23 @@ type Bucket = {
   completionTokens?: string;
 };
 
+// Parte [desde, fin] en tramos para billingUsage, que rechaza rangos de más de 31 días (HTTP 400)
+// y tarda en proporción a los días pedidos. Cortes a medianoche UTC: la API agrupa por día UTC y
+// así ningún día queda en dos tramos.
+// ponytail: una consulta por tramo, en paralelo; si pasan muchos meses sin registrar saldo,
+// guardar el consumo diario en una tabla.
+export const DIAS_TRAMO = 3;
+export function tramos(desde: number, fin: number): [number, number][] {
+  const dia = 24 * 3600 * 1000;
+  const out: [number, number][] = [];
+  for (let a = desde; a < fin; ) {
+    const b = Math.min(fin, (Math.floor(a / dia) + DIAS_TRAMO) * dia);
+    out.push([a, b]);
+    a = b;
+  }
+  return out;
+}
+
 // Suma la respuesta de GET /v1/accounts/{id}/billingUsage. Los tokens llegan como string.
 // ponytail: un solo precio para todos los modelos; si se usan varios en serio, precio por modelo.
 export function costoFireworks(data: { serverlessCosts?: Bucket[] }, precio: Precio) {

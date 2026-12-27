@@ -17,7 +17,7 @@ import { httpAction, internalAction, internalMutation, internalQuery } from "./_
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { sendEmail } from "./email";
-import { costoFireworks, debeAvisar, DIAS_STOCK, evaluar, parsePrecio, proyectar, type Lectura } from "./monitorRules";
+import { costoFireworks, debeAvisar, DIAS_STOCK, evaluar, parsePrecio, proyectar, tramos, type Lectura } from "./monitorRules";
 
 const num = (k: string, d: number) => Number(process.env[k] ?? d);
 
@@ -86,10 +86,16 @@ async function leerFireworks(saldo: { usd: number; at: number } | null): Promise
     const precio = parsePrecio(process.env.FIREWORKS_PRECIO);
     const fin = Date.now();
     const uso = async (desde: number) => {
-      const q = `startTime=${new Date(desde).toISOString()}&endTime=${new Date(fin).toISOString()}`;
-      const r = await fetch(`https://api.fireworks.ai/v1/${id}/billingUsage?${q}`, { headers: h });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return costoFireworks(await r.json(), precio);
+      const partes = await Promise.all(
+        tramos(desde, fin).map(async ([a, b]) => {
+          const q = `startTime=${new Date(a).toISOString()}&endTime=${new Date(b).toISOString()}`;
+          const r = await fetch(`https://api.fireworks.ai/v1/${id}/billingUsage?${q}`, { headers: h });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(`HTTP ${r.status}${d.message ? `: ${d.message}` : ""}`);
+          return d.serverlessCosts ?? [];
+        }),
+      );
+      return costoFireworks({ serverlessCosts: partes.flat() }, precio);
     };
     // ponytail: tres consultas (24 h, semana, desde el saldo) en vez de partir una sola; son
     // baratas y corren una vez al día o cuando Hermi pregunta.
